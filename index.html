@@ -1,0 +1,2178 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioPulse AI — Cardiac &amp; Blood-Thinning Clinical Dashboard</title>
+
+  <!-- Google Fonts: Inter for English & Cairo for Arabic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            linen: '#C8BEC8',
+            linenSoft: '#8E8498',
+            dolphin: '#0F1118',
+            dolphinDeep: '#05060A',
+            amethyst: '#4A5066',
+            amethystSoft: '#8E8498',
+            slateCard: '#232738',
+          },
+          fontFamily: {
+            sans: ['Inter', 'Cairo', 'sans-serif'],
+            ar: ['Cairo', 'Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background: radial-gradient(circle at top right, #232738 0%, #0F1118 52%, #05060A 100%);
+      color: #C8BEC8;
+      font-family: 'Inter', 'Cairo', sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    body[dir="rtl"] {
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+
+    .card-surface {
+      background: linear-gradient(160deg, rgba(35, 39, 56, 0.92) 0%, rgba(15, 17, 24, 0.96) 100%);
+      border: 1px solid rgba(142, 132, 152, 0.28);
+      box-shadow: 0 18px 40px -16px rgba(5, 6, 10, 0.85), inset 0 1px 0 rgba(200, 190, 200, 0.08);
+      backdrop-filter: blur(10px);
+    }
+
+    .clinical-header-band {
+      background: linear-gradient(135deg, rgba(15, 17, 24, 0.95) 0%, rgba(35, 39, 56, 0.95) 100%);
+      backdrop-filter: blur(12px);
+    }
+
+    .pill-btn {
+      background-color: #0F1118;
+      color: #C8BEC8;
+      border: 1px solid rgba(142, 132, 152, 0.35);
+      transition: all 0.2s ease;
+    }
+
+    .pill-btn:hover,
+    .pill-btn.active {
+      background-color: #4A5066;
+      color: #C8BEC8;
+      border-color: #8E8498;
+      box-shadow: 0 0 0 1px rgba(142, 132, 152, 0.25);
+    }
+
+    @keyframes pulseBeat {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.18); }
+      45% { transform: scale(0.96); }
+      65% { transform: scale(1.1); }
+    }
+
+    .heartbeat-anim {
+      animation: pulseBeat 1s infinite ease-in-out;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #05060A;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #4A5066;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #8E8498;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amethyst selection:text-linen">
+
+  <!-- Toast Notification Box -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-2xl bg-slateCard text-linen px-4 py-3 shadow-2xl border border-amethystSoft/45 text-sm font-medium flex items-center gap-2.5">
+    <span class="w-2.5 h-2.5 rounded-full bg-amethystSoft shrink-0"></span>
+    <span id="toastMessage"></span>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="clinical-header-band text-linen sticky top-0 z-30 shadow-xl border-b border-amethystSoft/25">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-slateCard border border-amethystSoft/40 flex items-center justify-center shadow-inner">
+          <svg id="heartIcon" class="w-6 h-6 text-linen heartbeat-anim" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="brandTitle" class="text-lg sm:text-xl font-extrabold tracking-tight text-linen">BioPulse AI</h1>
+            <span id="brandBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amethyst text-linen border border-amethystSoft/35">
+              MAX30102 Pulse Unit
+            </span>
+          </div>
+          <p id="brandSubtitle" class="text-xs text-amethystSoft">
+            Real-Time Pulse, Estimated Blood-Thinning Index &amp; AI Treatment Planner
+          </p>
+        </div>
+      </div>
+
+      <!-- Language Switcher & Mode Toggle -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <div class="flex items-center bg-dolphinDeep p-1 rounded-xl border border-amethystSoft/25 text-xs font-bold">
+          <button type="button" id="langEnBtn" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-lg bg-amethyst text-linen cursor-pointer transition">
+            EN
+          </button>
+          <button type="button" id="langArBtn" onclick="setLanguage('ar')" class="px-2.5 py-1 rounded-lg text-amethystSoft hover:text-linen cursor-pointer transition">
+            عربي
+          </button>
+        </div>
+
+        <div class="flex items-center bg-dolphinDeep p-1 rounded-xl border border-amethystSoft/25">
+          <button type="button" id="btnLiveMode" onclick="setConnectionMode('esp32')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-amethyst text-linen shadow cursor-pointer">
+            Pulse Device
+          </button>
+          <button type="button" id="btnSimMode" onclick="setConnectionMode('simulation')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-amethystSoft hover:text-linen cursor-pointer">
+            Standby
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Device Connection Strip -->
+    <div id="espConnectionBar" class="bg-dolphinDeep/95 border-t border-amethystSoft/20 px-4 sm:px-6 lg:px-8 py-2.5">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-xs sm:text-sm">
+          <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-amethystSoft animate-pulse"></span>
+          <span id="statusText" class="font-semibold text-linen">Waiting for Pulse Device Connection...</span>
+        </div>
+
+        <div id="espInputGroup" class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <label for="espEndpointInput" id="espIpLabel" class="text-xs text-amethystSoft font-medium">Device Endpoint:</label>
+          <input id="espEndpointInput" type="text" value="" dir="ltr" oninput="handleEndpointInputChange()"
+            class="flex-1 sm:w-64 px-3 py-1.5 rounded-xl bg-slateCard text-linen placeholder-amethystSoft/60 text-xs sm:text-sm font-semibold border border-amethystSoft/35 focus:outline-none focus:ring-2 focus:ring-amethystSoft"
+            placeholder="https://... or http://..." />
+          <button type="button" id="connectEspBtn" onclick="fetchEsp32Data(true)" class="px-3.5 py-1.5 rounded-xl bg-amethyst hover:bg-amethystSoft text-linen font-bold text-xs sm:text-sm transition cursor-pointer">
+            Connect
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Clinical Prototype Disclaimer Banner -->
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+    <div class="rounded-2xl bg-slateCard/90 border border-amethystSoft/30 px-4 py-3 flex items-start sm:items-center gap-3 text-xs sm:text-sm text-linen">
+      <svg class="w-5 h-5 text-amethystSoft shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <p id="disclaimerText" class="leading-relaxed">
+        <strong class="font-extrabold">Clinical Decision Support Prototype:</strong> Beats and BPM are computed after reading the patient's pulse from the connected device, and the Blood-Thinning Index is an estimated algorithmic score combining patient heart rate with medical history and PDF records. It does not replace laboratory INR/PT testing or direct physician judgment.
+      </p>
+    </div>
+  </div>
+
+  <!-- Main Dashboard Grid -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+
+    <!-- Top Row: Live Heart Rate + Estimated Blood-Thinning Index -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Live Heart Rate & Pulse Waveform Card -->
+      <div class="lg:col-span-7 card-surface rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <span id="sensorBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-dolphin text-linen border border-amethystSoft/30">
+              Patient Pulse Monitor
+            </span>
+            <h2 id="hrCardTitle" class="text-lg sm:text-xl font-extrabold text-linen mt-2">Heart Rate (BPM)</h2>
+            <p id="hrCardSubtitle" class="text-xs sm:text-sm text-amethystSoft mt-0.5">
+              Computed directly after reading live patient beats from the connected device
+            </p>
+          </div>
+
+          <div class="text-end bg-dolphin/90 px-4 py-3 rounded-2xl border border-amethystSoft/30 min-w-[155px] shadow-inner">
+            <div class="flex items-baseline justify-end gap-1.5">
+              <span id="bpmValue" class="text-4xl sm:text-5xl font-extrabold text-linen tabular-nums">--</span>
+              <span id="bpmUnit" class="text-xs sm:text-sm font-bold text-amethystSoft">BPM</span>
+            </div>
+            <p id="bpmStatusLabel" class="text-xs font-bold text-amethystSoft mt-1">Awaiting Patient Pulse Reading</p>
+            <button type="button" onclick="resetPulseAndPatient(false)" id="resetPulseBtn"
+              class="mt-2.5 w-full px-3 py-1.5 rounded-xl text-xs font-bold pill-btn cursor-pointer">
+              Reset Pulse &amp; Patient
+            </button>
+          </div>
+        </div>
+
+        <!-- Real-Time PPG Waveform Canvas -->
+        <div class="mt-5 rounded-2xl bg-dolphinDeep p-3 sm:p-4 border border-amethystSoft/25 relative overflow-hidden">
+          <div class="flex items-center justify-between text-[11px] text-amethystSoft mb-2 px-1">
+            <span id="waveCaption">Photoplethysmogram (Driven by Live Patient Pulse Stream)</span>
+            <span class="font-mono text-linen/80">PPG • I2C (SDA 21 / SCL 22)</span>
+          </div>
+          <div class="w-full h-36 sm:h-44">
+            <canvas id="pulseCanvas" class="w-full h-full block rounded-xl"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Estimated Blood-Thinning Index Card -->
+      <div class="lg:col-span-5 card-surface rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="thinningBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amethyst text-linen border border-amethystSoft/30">
+              Estimated Equation
+            </span>
+            <span class="text-xs font-bold text-amethystSoft" id="thinningSubBadge">Anticoagulation Index</span>
+          </div>
+
+          <h2 id="thinningTitle" class="text-lg sm:text-xl font-extrabold text-linen mt-3">
+            Estimated Blood-Thinning Index
+          </h2>
+          <p id="thinningDesc" class="text-xs sm:text-sm text-amethystSoft mt-1 leading-relaxed">
+            Calculated after clicking Analyze by combining heart rate with age, selected medications, chronic conditions, and uploaded PDF history.
+          </p>
+
+          <div class="mt-5 bg-dolphin/90 rounded-2xl p-4 border border-amethystSoft/30 flex items-center justify-between gap-3">
+            <div>
+              <span id="thinningIndexLabel" class="text-xs font-bold text-amethystSoft block">Estimated Index</span>
+              <span id="thinningIndexValue" class="text-4xl font-extrabold text-linen tabular-nums">--</span>
+            </div>
+            <span id="thinningStatusBadge" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slateCard text-linen border border-amethystSoft/35">
+              Click Analyze
+            </span>
+          </div>
+
+          <div class="mt-4">
+            <div class="flex justify-between text-[11px] font-bold text-amethystSoft mb-1.5">
+              <span id="scaleLowText">Low (0.8)</span>
+              <span id="scaleTargetText">Target Range (2.0 – 3.0)</span>
+              <span id="scaleHighText">Elevated (&gt;3.0)</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-dolphinDeep overflow-hidden p-0.5 border border-amethystSoft/25">
+              <div id="thinningProgressBar" class="h-full rounded-full bg-amethystSoft transition-all duration-500" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-amethystSoft/20 text-xs text-amethystSoft space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="formulaActiveLabel" class="font-semibold shrink-0">Active Equation Factors:</span>
+            <span id="formulaFactorSummary" class="font-bold text-linen text-end truncate">Pending Analyze Click</span>
+          </div>
+          <p id="formulaNote" class="text-[11px] text-amethystSoft/80 leading-relaxed">
+            Calculated only after clicking Analyze below with patient pulse, medical history, or PDF applied.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Row: Doctor Medical History Input + AI Diagnosis, Suggested Treatment & Course Duration -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Doctor Medical History Form -->
+      <div class="lg:col-span-5 card-surface rounded-3xl p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 id="historyTitle" class="text-lg sm:text-xl font-extrabold text-linen">Patient Medical History</h2>
+            <p id="historySubtitle" class="text-xs sm:text-sm text-amethystSoft">
+              Used when you click Analyze to determine treatment &amp; course duration
+            </p>
+          </div>
+          <button type="button" onclick="resetMedicalForm()" id="resetFormBtn" class="text-xs font-bold px-3 py-1.5 rounded-xl pill-btn cursor-pointer">
+            Reset
+          </button>
+        </div>
+
+        <div class="mb-4">
+          <span id="presetsLabel" class="block text-xs font-bold text-amethystSoft mb-2">Quick Clinical Cases:</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="applyPreset('afib')" id="presetAfibBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold pill-btn cursor-pointer">
+              Atrial Fibrillation (68y)
+            </button>
+            <button type="button" onclick="applyPreset('dvt')" id="presetDvtBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold pill-btn cursor-pointer">
+              DVT / Warfarin (52y)
+            </button>
+            <button type="button" onclick="applyPreset('bleedRisk')" id="presetBleedBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold pill-btn cursor-pointer">
+              High Thinning + Hepatic (71y)
+            </button>
+          </div>
+        </div>
+
+        <form id="medicalHistoryForm" onsubmit="runClinicalAiAnalysis(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label for="patientName" id="labelPatientName" class="block text-xs font-bold text-linen mb-1">Patient Name / ID</label>
+              <input id="patientName" type="text" value="" placeholder="" oninput="handleHistoryFieldChange()"
+                class="w-full px-3.5 py-2 rounded-xl bg-dolphin text-linen text-sm font-semibold border border-amethystSoft/30 focus:outline-none focus:ring-2 focus:ring-amethystSoft" />
+            </div>
+            <div>
+              <label for="patientAge" id="labelPatientAge" class="block text-xs font-bold text-linen mb-1">Age (Years)</label>
+              <input id="patientAge" type="number" min="1" max="120" value="" placeholder="" oninput="handleHistoryFieldChange()"
+                class="w-full px-3.5 py-2 rounded-xl bg-dolphin text-linen text-sm font-bold border border-amethystSoft/30 focus:outline-none focus:ring-2 focus:ring-amethystSoft" />
+            </div>
+          </div>
+
+          <div>
+            <label for="currentMedSelect" id="labelCurrentMed" class="block text-xs font-bold text-linen mb-1">Current Anticoagulant / Medication</label>
+            <select id="currentMedSelect" onchange="handleMedSelectChange()"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-dolphin text-linen text-sm font-bold border border-amethystSoft/30 focus:outline-none focus:ring-2 focus:ring-amethystSoft">
+              <option value="" selected disabled hidden></option>
+              <option value="none" id="optMedNone">None (No active blood thinner)</option>
+              <option value="warfarin" id="optMedWarfarin">Warfarin (Coumadin)</option>
+              <option value="apixaban" id="optMedApixaban">Apixaban (Eliquis)</option>
+              <option value="rivaroxaban" id="optMedRivaroxaban">Rivaroxaban (Xarelto)</option>
+              <option value="dabigatran" id="optMedDabigatran">Dabigatran (Pradaxa)</option>
+              <option value="edoxaban" id="optMedEdoxaban">Edoxaban (Lixiana)</option>
+              <option value="enoxaparin_heparin" id="optMedHeparin">Enoxaparin / Heparin (LMWH / UFH)</option>
+              <option value="aspirin_clopidogrel" id="optMedAntiplatelet">Aspirin / Clopidogrel</option>
+              <option value="ticagrelor_prasugrel" id="optMedPotentAntiplatelet">Ticagrelor / Prasugrel</option>
+              <option value="beta_blocker" id="optMedBetaBlocker">Beta-Blocker (Metoprolol / Bisoprolol / Carvedilol)</option>
+              <option value="ccb_amiodarone" id="optMedRhythmCardio">Calcium Channel Blocker / Amiodarone / Digoxin</option>
+              <option value="other_not_listed" id="optMedOtherNotListed">Other Medication Not Listed</option>
+            </select>
+
+            <div id="otherNotListedWrapper" class="hidden mt-2.5">
+              <label for="otherUnlistedMedInput" id="labelOtherUnlistedMed" class="block text-xs font-bold text-amethystSoft mb-1">
+                Specify Unlisted Medication Name &amp; Dose
+              </label>
+              <input id="otherUnlistedMedInput" type="text" value="" placeholder="" oninput="handleHistoryFieldChange()"
+                class="w-full px-3.5 py-2 rounded-xl bg-dolphin text-linen text-sm font-semibold border border-amethystSoft/45 focus:outline-none focus:ring-2 focus:ring-amethystSoft" />
+            </div>
+          </div>
+
+          <div>
+            <label for="customMedsNotes" id="labelOtherMeds" class="block text-xs font-bold text-linen mb-1">Other Medications (Beta-blockers, NSAIDs, Antibiotics...)</label>
+            <input id="customMedsNotes" type="text" value="" placeholder="" oninput="handleHistoryFieldChange()"
+              class="w-full px-3.5 py-2 rounded-xl bg-dolphin text-linen text-sm border border-amethystSoft/30 focus:outline-none focus:ring-2 focus:ring-amethystSoft" />
+          </div>
+
+          <div>
+            <label for="pdfHistoryInput" id="labelPdfUpload" class="block text-xs font-bold text-linen mb-1">
+              Upload Patient Medical History (PDF)
+            </label>
+            <div class="rounded-2xl bg-dolphin/90 p-3 border border-dashed border-amethystSoft/45 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <input id="pdfHistoryInput" type="file" accept="application/pdf,.pdf" onchange="handlePdfHistoryUpload(event)"
+                  class="block w-full text-xs text-amethystSoft file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-amethyst file:text-linen hover:file:bg-amethystSoft cursor-pointer" />
+              </div>
+              <div id="pdfStatusRow" class="hidden flex items-center justify-between gap-2 text-xs bg-slateCard px-3 py-2 rounded-xl border border-amethystSoft/25">
+                <span id="pdfFileSummary" class="font-bold text-linen truncate"></span>
+                <button type="button" onclick="clearPdfHistory()" id="clearPdfBtn" class="text-xs font-bold text-linen/80 hover:text-linen underline shrink-0 cursor-pointer">
+                  Remove PDF
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <span id="labelChronicConditions" class="block text-xs font-bold text-linen mb-2">Chronic Conditions</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-semibold">
+              <label class="flex items-center gap-2 bg-dolphin/90 text-linen px-3 py-2 rounded-xl border border-amethystSoft/25 cursor-pointer hover:border-amethystSoft/50 transition">
+                <input type="checkbox" value="afib" onchange="handleHistoryFieldChange()" class="chronic-cb accent-[#8E8498] w-4 h-4 rounded" />
+                <span id="condAfib">Atrial Fibrillation (AFib)</span>
+              </label>
+              <label class="flex items-center gap-2 bg-dolphin/90 text-linen px-3 py-2 rounded-xl border border-amethystSoft/25 cursor-pointer hover:border-amethystSoft/50 transition">
+                <input type="checkbox" value="dvt_pe" onchange="handleHistoryFieldChange()" class="chronic-cb accent-[#8E8498] w-4 h-4 rounded" />
+                <span id="condDvt">History of DVT / PE</span>
+              </label>
+              <label class="flex items-center gap-2 bg-dolphin/90 text-linen px-3 py-2 rounded-xl border border-amethystSoft/25 cursor-pointer hover:border-amethystSoft/50 transition">
+                <input type="checkbox" value="hypertension" onchange="handleHistoryFieldChange()" class="chronic-cb accent-[#8E8498] w-4 h-4 rounded" />
+                <span id="condHtn">Hypertension</span>
+              </label>
+              <label class="flex items-center gap-2 bg-dolphin/90 text-linen px-3 py-2 rounded-xl border border-amethystSoft/25 cursor-pointer hover:border-amethystSoft/50 transition">
+                <input type="checkbox" value="diabetes" onchange="handleHistoryFieldChange()" class="chronic-cb accent-[#8E8498] w-4 h-4 rounded" />
+                <span id="condDm">Diabetes Mellitus</span>
+              </label>
+              <label class="flex items-center gap-2 bg-dolphin/90 text-linen px-3 py-2 rounded-xl border border-amethystSoft/25 cursor-pointer hover:border-amethystSoft/50 transition">
+                <input type="checkbox" value="liver_kidney" onchange="handleHistoryFieldChange()" class="chronic-cb accent-[#8E8498] w-4 h-4 rounded" />
+                <span id="condLiverKidney">Hepatic / Renal Impairment</span>
+              </label>
+              <label class="flex items-center gap-2 bg-dolphin/90 text-linen px-3 py-2 rounded-xl border border-amethystSoft/25 cursor-pointer hover:border-amethystSoft/50 transition">
+                <input type="checkbox" value="valve" onchange="handleHistoryFieldChange()" class="chronic-cb accent-[#8E8498] w-4 h-4 rounded" />
+                <span id="condValve">Heart Valve Replacement</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label for="doctorNotes" id="labelDoctorNotes" class="block text-xs font-bold text-linen mb-1">Symptoms &amp; Clinical Notes</label>
+            <textarea id="doctorNotes" rows="2" placeholder="" oninput="handleHistoryFieldChange()"
+              class="w-full px-3.5 py-2 rounded-xl bg-dolphin text-linen text-sm border border-amethystSoft/30 focus:outline-none focus:ring-2 focus:ring-amethystSoft"></textarea>
+          </div>
+
+          <button type="submit" id="analyzeBtn" class="w-full py-3 px-4 rounded-2xl bg-amethyst hover:bg-amethystSoft text-linen font-extrabold text-sm shadow-lg border border-amethystSoft/35 flex items-center justify-center gap-2 transition cursor-pointer">
+            <svg class="w-5 h-5 text-linen" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" />
+            </svg>
+            <span id="analyzeBtnText">Analyze Patient Pulse + Medical History &amp; Set Treatment</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- AI Clinical Synthesis Output -->
+      <div class="lg:col-span-7 card-surface rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-amethystSoft/20">
+            <div>
+              <span id="aiBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amethyst text-linen border border-amethystSoft/30">
+                AI Integrated Assessment
+              </span>
+              <h2 id="aiPanelTitle" class="text-lg sm:text-xl font-extrabold text-linen mt-2">
+                Preliminary Diagnosis, Suggested Treatment &amp; Course Duration
+              </h2>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+              <span id="summaryBpmChip" class="px-3 py-1 rounded-xl bg-dolphin border border-amethystSoft/30 text-linen">HR: -- BPM</span>
+              <span id="summaryIndexChip" class="px-3 py-1 rounded-xl bg-dolphin border border-amethystSoft/30 text-linen">Index: --</span>
+              <span id="summaryAgeChip" class="px-3 py-1 rounded-xl bg-dolphin border border-amethystSoft/30 text-linen">Age: --</span>
+            </div>
+          </div>
+
+          <div id="aiLoadingBox" class="hidden my-8 text-center py-8 rounded-2xl bg-dolphin border border-amethystSoft/25">
+            <div class="w-9 h-9 border-4 border-amethystSoft/40 border-t-linen rounded-full animate-spin mx-auto mb-3"></div>
+            <p id="aiLoadingText" class="text-sm font-bold text-linen">
+              Integrating patient pulse rate, estimated thinning index, PDF records, and medical history...
+            </p>
+          </div>
+
+          <div id="aiResultsContainer" class="mt-5 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div class="md:col-span-7 rounded-2xl bg-dolphin/90 p-4 border border-amethystSoft/25">
+                <h3 id="diagHeading" class="text-xs font-extrabold uppercase tracking-wider text-amethystSoft mb-1.5">
+                  Preliminary Diagnosis
+                </h3>
+                <p id="diagText" class="text-sm font-bold text-linen leading-relaxed">
+                  Click Analyze below to generate preliminary diagnosis.
+                </p>
+              </div>
+
+              <div class="md:col-span-5 rounded-2xl bg-slateCard text-linen p-4 border border-amethystSoft/45 shadow-md flex flex-col justify-between">
+                <div>
+                  <span id="durationLabel" class="text-[11px] font-bold uppercase tracking-wider text-amethystSoft block">
+                    Suggested Treatment Course Duration
+                  </span>
+                  <p id="durationValue" class="text-base sm:text-lg font-extrabold text-linen mt-1">
+                    Click Analyze Below
+                  </p>
+                </div>
+                <p id="durationFollowup" class="text-xs text-amethystSoft mt-2 leading-relaxed">
+                  Thinning index, medications, and course duration appear only after clicking Analyze below.
+                </p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-dolphin/90 p-4 border border-amethystSoft/25">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <h3 id="medsHeading" class="text-sm font-extrabold text-linen">
+                  Suggested Treatment &amp; Medication Plan (Based on Pulse, Selections &amp; PDF)
+                </h3>
+                <span id="medsTag" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amethyst text-linen">
+                  PDF &amp; History-Aware
+                </span>
+              </div>
+              <ul id="suggestedMedsList" class="space-y-2 text-sm text-linen/95 list-disc list-inside leading-relaxed">
+                <li>Suggested medications will appear after clicking Analyze below.</li>
+              </ul>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="rounded-2xl bg-dolphin/90 p-4 border border-amethystSoft/25">
+                <h3 id="otherCondHeading" class="text-sm font-extrabold text-linen mb-2">
+                  Possible Other Conditions to Rule Out
+                </h3>
+                <ul id="otherConditionsList" class="space-y-1.5 text-xs sm:text-sm text-amethystSoft list-disc list-inside leading-relaxed">
+                  <li>Possible conditions will appear after clicking Analyze below.</li>
+                </ul>
+              </div>
+
+              <div class="rounded-2xl bg-dolphin/90 p-4 border border-amethystSoft/25">
+                <h3 id="sideEffectsHeading" class="text-sm font-extrabold text-linen mb-2">
+                  Potential Side Effects &amp; Monitoring Alerts
+                </h3>
+                <ul id="sideEffectsList" class="space-y-1.5 text-xs sm:text-sm text-amethystSoft list-disc list-inside leading-relaxed">
+                  <li>Potential side effects and alerts will appear after clicking Analyze below.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-dolphin/90 p-4 border border-amethystSoft/25">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <h3 id="sourcesHeading" class="text-sm font-extrabold text-linen">
+                  Current Analysis &amp; Medication Reference Sources
+                </h3>
+                <span id="sourcesTag" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slateCard text-linen border border-amethystSoft/30">
+                  Clinical Guidelines &amp; Patient Inputs
+                </span>
+              </div>
+              <ul id="analysisSourcesList" class="space-y-1.5 text-xs sm:text-sm text-amethystSoft list-disc list-inside leading-relaxed">
+                <li>Reference guidelines and patient-specific sources used in this analysis will appear after clicking Analyze below.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 pt-3 border-t border-amethystSoft/20 flex flex-wrap items-center justify-between gap-2 text-xs text-amethystSoft">
+          <span id="analysisTimestamp">Click Analyze below to compute thinning index, diagnosis &amp; medications</span>
+          <span id="modelTag" class="font-bold text-linen">BioPulse Clinical Engine</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const i18n = {
+      en: {
+        dir: 'ltr',
+        brandSubtitle: 'Real-Time Pulse, Estimated Blood-Thinning Index & AI Treatment Planner',
+        btnLiveMode: 'Pulse Device',
+        btnSimMode: 'Standby',
+        espIpLabel: 'Device Endpoint:',
+        connectEspBtn: 'Connect',
+        statusSimActive: 'Standby Mode: Connect Pulse Device to Compute Patient Beats',
+        statusWaitingEsp: 'Waiting for Pulse Device Connection...',
+        statusConnectedEsp: 'Connected to Pulse Device (Fast Beat Sampling Active)',
+        statusErrorEsp: 'Device Disconnected (Check Endpoint / Wi-Fi)',
+        disclaimerText: '<strong class="font-extrabold">Clinical Decision Support Prototype:</strong> Beats and BPM are computed after reading the patient\'s pulse from the connected device, and the Blood-Thinning Index is an estimated algorithmic score combining patient heart rate with medical history and PDF records. It does not replace laboratory INR/PT testing or direct physician judgment.',
+        sensorBadge: 'Patient Pulse Monitor',
+        hrCardTitle: 'Heart Rate (BPM)',
+        hrCardSubtitle: 'Fast, accurate beat detection & BPM computed from the connected pulse device',
+        bpmUnit: 'BPM',
+        bpmNormal: 'Normal & Stable Sinus Rhythm',
+        bpmLow: 'Low Heart Rate (Bradycardia)',
+        bpmHigh: 'Elevated Heart Rate (Tachycardia)',
+        bpmDisconnected: 'Awaiting Patient Pulse Reading',
+        resetPulseBtn: 'Reset Pulse & Patient',
+        resetPulseToast: 'Cleared locked pulse and patient data. Ready for a new patient.',
+        waveCaption: 'Photoplethysmogram (High-Speed Live Beat Stream)',
+        thinningBadge: 'Estimated Equation',
+        thinningSubBadge: 'Anticoagulation Index',
+        thinningTitle: 'Estimated Blood-Thinning Index',
+        thinningDesc: 'Calculated after clicking Analyze by combining heart rate with age, selected medications, chronic conditions, and uploaded PDF history.',
+        thinningIndexLabel: 'Estimated Index',
+        thinningLow: 'Sub-Therapeutic / Low',
+        thinningTarget: 'Target / Moderate',
+        thinningHigh: 'Elevated Bleeding Risk',
+        scaleLowText: 'Low (0.8)',
+        scaleTargetText: 'Target Range (2.0 – 3.0)',
+        scaleHighText: 'Elevated (>3.0)',
+        formulaActiveLabel: 'Active Equation Factors:',
+        formulaNote: 'Calculated only after clicking Analyze below with patient pulse, medical history, or PDF applied.',
+        lockedDiagnosisText: 'Click Analyze below to generate preliminary diagnosis.',
+        lockedDurationText: 'Click Analyze Below',
+        lockedDurationFollowup: 'Thinning index, medications, and course duration appear only after clicking Analyze below.',
+        lockedMedsItem: 'Suggested medications will appear after clicking Analyze below.',
+        lockedOtherItem: 'Possible conditions will appear after clicking Analyze below.',
+        lockedSideItem: 'Potential side effects and alerts will appear after clicking Analyze below.',
+        lockedSourcesItem: 'Reference guidelines and patient-specific sources used in this analysis will appear after clicking Analyze below.',
+        historyTitle: 'Patient Medical History',
+        historySubtitle: 'Used when you click Analyze to determine treatment & course duration',
+        resetFormBtn: 'Reset',
+        presetsLabel: 'Quick Clinical Cases:',
+        presetAfibBtn: 'Atrial Fibrillation (68y)',
+        presetDvtBtn: 'DVT / Warfarin (52y)',
+        presetBleedBtn: 'High Thinning + Hepatic (71y)',
+        labelPatientName: 'Patient Name / ID',
+        labelPatientAge: 'Age (Years)',
+        labelCurrentMed: 'Current Anticoagulant / Medication',
+        optMedNone: 'None (No active blood thinner)',
+        optMedWarfarin: 'Warfarin (Coumadin)',
+        optMedApixaban: 'Apixaban (Eliquis)',
+        optMedRivaroxaban: 'Rivaroxaban (Xarelto)',
+        optMedDabigatran: 'Dabigatran (Pradaxa)',
+        optMedEdoxaban: 'Edoxaban (Lixiana)',
+        optMedHeparin: 'Enoxaparin / Heparin (LMWH / UFH)',
+        optMedAntiplatelet: 'Aspirin / Clopidogrel',
+        optMedPotentAntiplatelet: 'Ticagrelor / Prasugrel',
+        optMedBetaBlocker: 'Beta-Blocker (Metoprolol / Bisoprolol / Carvedilol)',
+        optMedRhythmCardio: 'Calcium Channel Blocker / Amiodarone / Digoxin',
+        optMedOtherNotListed: 'Other Medication Not Listed',
+        labelOtherUnlistedMed: 'Specify Unlisted Medication Name & Dose',
+        labelOtherMeds: 'Other Medications (Beta-blockers, NSAIDs, Antibiotics...)',
+        labelPdfUpload: 'Upload Patient Medical History (PDF)',
+        clearPdfBtn: 'Remove PDF',
+        pdfLoadedToast: 'PDF medical history attached. Click Analyze below to include it in results.',
+        pdfClearedToast: 'PDF medical history removed.',
+        labelChronicConditions: 'Chronic Conditions',
+        condAfib: 'Atrial Fibrillation (AFib)',
+        condDvt: 'History of DVT / PE',
+        condHtn: 'Hypertension',
+        condDm: 'Diabetes Mellitus',
+        condLiverKidney: 'Hepatic / Renal Impairment',
+        condValve: 'Heart Valve Replacement',
+        labelDoctorNotes: 'Symptoms & Clinical Notes',
+        analyzeBtnText: 'Analyze Patient Pulse + Medical History & Set Treatment',
+        aiBadge: 'AI Integrated Assessment',
+        aiPanelTitle: 'Preliminary Diagnosis, Suggested Treatment & Course Duration',
+        aiLoadingText: 'Integrating patient pulse rate, estimated thinning index, PDF records, and medical history...',
+        diagHeading: 'Preliminary Diagnosis',
+        durationLabel: 'Suggested Treatment Course Duration',
+        medsHeading: 'Suggested Treatment & Medication Plan (Based on Pulse, Selections & PDF)',
+        medsTag: 'PDF & History-Aware',
+        otherCondHeading: 'Possible Other Conditions to Rule Out',
+        sideEffectsHeading: 'Potential Side Effects & Monitoring Alerts',
+        sourcesHeading: 'Current Analysis & Medication Reference Sources',
+        sourcesTag: 'Clinical Guidelines & Patient Inputs',
+        modelTag: 'BioPulse Clinical Engine',
+        toastSimMode: 'Switched to Standby mode. Connect pulse device to compute patient beats.',
+        toastEspConnected: 'Connected to pulse device. Fast accurate beat reading active.',
+        toastEspError: 'Could not reach pulse device. Verify endpoint, Wi-Fi network, and power.',
+        toastAnalysisDone: 'Updated thinning index, diagnosis, suggested treatment, and course duration.',
+        chipBpm: (bpm) => `HR: ${bpm} BPM`,
+        chipIndex: (idx) => `Index: ${idx}`,
+        chipAge: (age) => `Age: ${age}y`,
+        awaitingAnalysis: 'Click Analyze below to compute thinning index, diagnosis & medications'
+      },
+      ar: {
+        dir: 'rtl',
+        brandSubtitle: 'متابعة نبض المريض، مؤشر السيولة التقديري وتحديد العلاج ومدة الكورس بالذكاء الاصطناعي',
+        btnLiveMode: 'جهاز النبض',
+        btnSimMode: 'وضع الانتظار',
+        espIpLabel: 'رابط الجهاز:',
+        connectEspBtn: 'اتصال',
+        statusSimActive: 'وضع الانتظار: اربط جهاز النبض لحساب ضربات المريض',
+        statusWaitingEsp: 'في انتظار اتصال جهاز النبض...',
+        statusConnectedEsp: 'متصل بجهاز النبض (قراءة سريعة ودقيقة للنبض فعالة)',
+        statusErrorEsp: 'غير متصل بالجهاز (تحقق من الرابط والشبكة)',
+        disclaimerText: '<strong class="font-extrabold">تنبيه نموذج بحثي وتوعوي:</strong> يتم حساب الضربات ومعدل النبض بعد قراءة نبض المريض من الجهاز المتصل، ومؤشر السيولة قيمة تقديرية تعتمد على معادلة تجمع بين نبض المريض والتاريخ المرضي وملف الـ PDF، ولا تغني عن تحاليل السيولة المعملية (INR/PT) أو قرار الطبيب.',
+        sensorBadge: 'متابعة نبض المريض',
+        hrCardTitle: 'معدل نبضات المريض (BPM)',
+        hrCardSubtitle: 'قراءة سريعة ودقيقة لضربات القلب ومعدل النبض من الجهاز المتصل',
+        bpmUnit: 'نبضة/دقيقة',
+        bpmNormal: 'معدل طبيعي ومستقر',
+        bpmLow: 'بطء في النبض (Bradycardia)',
+        bpmHigh: 'تسارع في النبض (Tachycardia)',
+        bpmDisconnected: 'في انتظار قراءة نبض المريض',
+        resetPulseBtn: 'ريسيت النبض ومريض جديد',
+        resetPulseToast: 'تم مسح النبض المثبت وبيانات المريض. جاهز لاستقبال مريض جديد.',
+        waveCaption: 'موجة النبض الضوئية (بث سريع لدقات القلب)',
+        thinningBadge: 'معادلة تقديرية',
+        thinningSubBadge: 'مؤشر السيولة',
+        thinningTitle: 'مؤشر السيولة التقديري (Estimated Blood-Thinning Index)',
+        thinningDesc: 'يُحسب بعد الضغط على Analyze بالجمع بين معدل النبض والعمر والأدوية المختارة والأمراض المزمنة وملف الـ PDF.',
+        thinningIndexLabel: 'المؤشر التقديري',
+        thinningLow: 'أقل من المعدل / منخفض',
+        thinningTarget: 'ضمن النطاق المستهدف',
+        thinningHigh: 'مرتفع (تنبيه نزيف)',
+        scaleLowText: 'منخفض (0.8)',
+        scaleTargetText: 'المستهدف (2.0 – 3.0)',
+        scaleHighText: 'مرتفع (>3.0)',
+        formulaActiveLabel: 'عوامل المعادلة النشطة:',
+        formulaNote: 'يُحسب فقط بعد الضغط على Analyze بالأسفل مع نبض المريض أو التاريخ المرضي أو ملف الـ PDF.',
+        lockedDiagnosisText: 'اضغط على زر Analyze بالأسفل لتوليد التشخيص المبدئي.',
+        lockedDurationText: 'اضغط Analyze بالأسفل',
+        lockedDurationFollowup: 'لن يتم عرض السيولة أو الأدوية أو مدة الكورس إلا بعد الضغط على زر Analyze بالأسفل.',
+        lockedMedsItem: 'ستظهر الأدوية المقترحة بعد الضغط على زر Analyze بالأسفل.',
+        lockedOtherItem: 'ستظهر الحالات المحتملة بعد الضغط على زر Analyze بالأسفل.',
+        lockedSideItem: 'ستظهر الأعراض الجانبية والتنبيهات بعد الضغط على زر Analyze بالأسفل.',
+        lockedSourcesItem: 'ستظهر هنا المراجع ومصادر التحليل الحالية بعد الضغط على زر Analyze بالأسفل.',
+        historyTitle: 'التاريخ المرضي للمريض',
+        historySubtitle: 'يُستخدم عند الضغط على Analyze لتحديد العلاج المقترح ومدة الكورس العلاجي',
+        resetFormBtn: 'إعادة ضبط',
+        presetsLabel: 'حالات سريرية جاهزة للتجربة:',
+        presetAfibBtn: 'رجفان أذيني (68 سنة)',
+        presetDvtBtn: 'جلطة / وارفارين (52 سنة)',
+        presetBleedBtn: 'سيولة مرتفعة + كبد (71 سنة)',
+        labelPatientName: 'اسم المريض / الكود',
+        labelPatientAge: 'العمر (بالسنوات)',
+        labelCurrentMed: 'دواء السيولة / القلب الحالي',
+        optMedNone: 'لا يوجد (بدون دواء سيولة حالياً)',
+        optMedWarfarin: 'وارفارين (Warfarin)',
+        optMedApixaban: 'أبيكسابان (Apixaban)',
+        optMedRivaroxaban: 'ريفاروكسابان (Rivaroxaban)',
+        optMedDabigatran: 'دابيغاتران (Dabigatran)',
+        optMedEdoxaban: 'إيدوكسابان (Lixiana)',
+        optMedHeparin: 'إينوكسابارين / هيبارين (Enoxaparin / Heparin)',
+        optMedAntiplatelet: 'أسبرين / كلوبيدوجريل',
+        optMedPotentAntiplatelet: 'تيكاجريلور / براسوغريل',
+        optMedBetaBlocker: 'حاصرات بيتا (ميتوبرولول / بيسوبرولول / كارفيديلول)',
+        optMedRhythmCardio: 'حاصرات قنوات الكالسيوم / أميودارون / ديجوكسين',
+        optMedOtherNotListed: 'دواء آخر غير مذكور (Other Medication Not Listed)',
+        labelOtherUnlistedMed: 'اكتب اسم الدواء غير المذكور والجرعة',
+        labelOtherMeds: 'أدوية أخرى (منظمات نبض، مسكنات، مضادات حيوية...)',
+        labelPdfUpload: 'رفع ملف التاريخ المرضي للمريض (PDF)',
+        clearPdfBtn: 'إزالة الـ PDF',
+        pdfLoadedToast: 'تم إرفاق ملف الـ PDF. اضغط Analyze بالأسفل لعرض السيولة والأدوية والمدة.',
+        pdfClearedToast: 'تمت إزالة ملف التاريخ المرضي PDF.',
+        labelChronicConditions: 'الأمراض المزمنة',
+        condAfib: 'رجفان أذيني (AFib)',
+        condDvt: 'تاريخ جلطة سابقة (DVT / PE)',
+        condHtn: 'ضغط الدم المرتفع',
+        condDm: 'مرض السكري',
+        condLiverKidney: 'قصور الكبد أو الكلى',
+        condValve: 'صمام قلب صناعي',
+        labelDoctorNotes: 'الأعراض وملاحظات الطبيب',
+        analyzeBtnText: 'تحليل نبض المريض + التاريخ المرضي وتحديد العلاج والمدة',
+        aiBadge: 'تقييم متكامل بالذكاء الاصطناعي',
+        aiPanelTitle: 'التشخيص المبدئي، العلاج المقترح ومدة الكورس العلاجي',
+        aiLoadingText: 'جاري دمج نبض المريض ومؤشر السيولة التقديري واختيارات الطبيب وملف الـ PDF...',
+        diagHeading: 'التشخيص المبدئي',
+        durationLabel: 'مدة الكورس العلاجي المقترحة',
+        medsHeading: 'العلاج والأدوية المقترحة (بناءً على النبض واختيارات الطبيب وملف الـ PDF)',
+        medsTag: 'يعتمد على الـ PDF والاختيارات',
+        otherCondHeading: 'احتمالات حالات أخرى يُنصح باستبعادها',
+        sideEffectsHeading: 'الأعراض الجانبية المحتملة وتنبيهات المتابعة',
+        sourcesHeading: 'مصادر التحليل الحالي والأدوية المقترحة',
+        sourcesTag: 'إرشادات طبية وبيانات المريض',
+        modelTag: 'محرك BioPulse السريري',
+        toastSimMode: 'تم التفعيل على وضع الانتظار. اربط الجهاز لحساب نبض المريض.',
+        toastEspConnected: 'تم الاتصال بجهاز النبض وقراءة النبض السريعة والدقيقة فعالة.',
+        toastEspError: 'تعذر الوصول لجهاز النبض. تأكد من الرابط وشبكة الواي فاي.',
+        toastAnalysisDone: 'تم تحديث السيولة والتشخيص والعلاج ومدة الكورس بناءً على الضغط على Analyze.',
+        chipBpm: (bpm) => `النبض: ${bpm} نبضة/د`,
+        chipIndex: (idx) => `المؤشر: ${idx}`,
+        chipAge: (age) => `العمر: ${age} سنة`,
+        awaitingAnalysis: 'اضغط على زر Analyze بالأسفل لحساب السيولة وعرض التشخيص والأدوية'
+      }
+    };
+
+    let currentLang = 'en';
+    let connectionMode = 'esp32';
+    let isBoardConnected = false;
+    let currentBpm = 0;
+    let beatTimestamps = [];
+    let lastBoardBeatAt = 0;
+    let lastAcceptedBeatAt = 0;
+    let lastIrSample = 0;
+    let prevIrSample = 0;
+    let irMinBaseline = Infinity;
+    let irMaxBaseline = -Infinity;
+    let boardBeatPulse = 0;
+    let estimatedThinningIndex = null;
+    let hasPulseFromBoard = false;
+    let isPulseLocked = false;
+    let hasSubmittedAnalysis = false;
+    let uploadedPdfInfo = null;
+    let waveformPoints = new Array(120).fill(0);
+    let wavePhase = 0;
+    let pollTimer = null;
+    let isPollingInFlight = false;
+    let consecutivePollErrors = 0;
+    let recentBpmSamples = [];
+    let lastPayloadStamp = '';
+    let lastEndpointValue = '';
+    let isConnectApproved = false;
+    let pulseCaptureStartAt = 0;
+    let pulseHistory20s = [];
+    let lastValidFingerSeenAt = 0;
+    let irRollingBaseline = null;
+    let prevRawIr = null;
+
+    function hasValidBoardPulse() {
+      return isPulseLocked || (isBoardConnected && hasPulseFromBoard && typeof currentBpm === 'number' && currentBpm >= 35 && currentBpm <= 220);
+    }
+
+    function isReasonableBpm(bpmVal) {
+      return typeof bpmVal === 'number' && !Number.isNaN(bpmVal) && bpmVal >= 35 && bpmVal <= 220;
+    }
+
+    // Computes the most frequent logical BPM cluster (within ±2 BPM) across collected samples
+    function computeDominantLogicalBpm(samples) {
+      if (!Array.isArray(samples) || samples.length === 0) return null;
+
+      const valid = samples
+        .map((n) => Math.round(Number(n)))
+        .filter((n) => !Number.isNaN(n) && n >= 45 && n <= 175)
+        .sort((a, b) => a - b);
+
+      if (valid.length === 0) return null;
+
+      const trimCount = valid.length >= 8 ? Math.floor(valid.length * 0.15) : 0;
+      const working = valid.slice(trimCount, valid.length - trimCount);
+      const pool = working.length > 0 ? working : valid;
+
+      let bestCenter = pool[Math.floor(pool.length / 2)];
+      let bestScore = -1;
+      let bestClusterSum = 0;
+      let bestClusterCount = 0;
+
+      for (let i = 0; i < pool.length; i++) {
+        const center = pool[i];
+        let clusterSum = 0;
+        let clusterCount = 0;
+
+        for (let j = 0; j < pool.length; j++) {
+          if (Math.abs(pool[j] - center) <= 2) {
+            clusterSum += pool[j];
+            clusterCount += 1;
+          }
+        }
+
+        const middleBonus = center >= 60 && center <= 100 ? 0.15 : 0;
+        const score = clusterCount + middleBonus;
+
+        if (score > bestScore || (score === bestScore && clusterCount > bestClusterCount)) {
+          bestScore = score;
+          bestCenter = center;
+          bestClusterSum = clusterSum;
+          bestClusterCount = clusterCount;
+        }
+      }
+
+      if (bestClusterCount > 0) {
+        return Math.round(bestClusterSum / bestClusterCount);
+      }
+      return bestCenter;
+    }
+
+    function handleEndpointInputChange() {
+      const currentVal = (document.getElementById('espEndpointInput')?.value || '').trim();
+      if (currentVal !== lastEndpointValue) {
+        lastEndpointValue = currentVal;
+        isConnectApproved = false;
+        isBoardConnected = false;
+        if (pollTimer) {
+          clearTimeout(pollTimer);
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+        if (!isPulseLocked) {
+          recentBpmSamples = [];
+          pulseHistory20s = [];
+          pulseCaptureStartAt = 0;
+          beatTimestamps = [];
+          lastPayloadStamp = '';
+          lastBoardBeatAt = 0;
+          lastAcceptedBeatAt = 0;
+          lastValidFingerSeenAt = 0;
+          irMinBaseline = Infinity;
+          irMaxBaseline = -Infinity;
+          irRollingBaseline = null;
+          prevRawIr = null;
+        }
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const t = i18n[currentLang];
+        if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amethystSoft';
+        if (statusText) {
+          statusText.textContent = currentVal
+            ? (currentLang === 'ar'
+                ? 'تم إدخال الرابط. اضغط Connect لبدء الاتصال وقراءة النبض.'
+                : 'Endpoint entered. Click Connect to start device connection & pulse reading.')
+            : t.statusWaitingEsp;
+        }
+      }
+    }
+
+    window.onload = function () {
+      resizePulseCanvas();
+      window.addEventListener('resize', resizePulseCanvas);
+      setLanguage('en');
+      setConnectionMode('esp32', true);
+      requestAnimationFrame(renderPulseWave);
+    };
+
+    function setLanguage(lang) {
+      currentLang = lang === 'ar' ? 'ar' : 'en';
+      const t = i18n[currentLang];
+
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = t.dir;
+      document.body.dir = t.dir;
+
+      const enBtn = document.getElementById('langEnBtn');
+      const arBtn = document.getElementById('langArBtn');
+      if (enBtn && arBtn) {
+        if (currentLang === 'en') {
+          enBtn.className = 'px-2.5 py-1 rounded-lg bg-amethyst text-linen cursor-pointer transition';
+          arBtn.className = 'px-2.5 py-1 rounded-lg text-amethystSoft hover:text-linen cursor-pointer transition';
+        } else {
+          arBtn.className = 'px-2.5 py-1 rounded-lg bg-amethyst text-linen cursor-pointer transition';
+          enBtn.className = 'px-2.5 py-1 rounded-lg text-amethystSoft hover:text-linen cursor-pointer transition';
+        }
+      }
+
+      const textIds = [
+        'brandSubtitle', 'btnLiveMode', 'btnSimMode', 'espIpLabel',
+        'connectEspBtn', 'sensorBadge', 'hrCardTitle', 'hrCardSubtitle', 'bpmUnit',
+        'resetPulseBtn', 'waveCaption', 'thinningBadge', 'thinningSubBadge', 'thinningTitle', 'thinningDesc',
+        'thinningIndexLabel', 'scaleLowText', 'scaleTargetText', 'scaleHighText',
+        'formulaActiveLabel', 'formulaNote', 'historyTitle', 'historySubtitle',
+        'resetFormBtn', 'presetsLabel', 'presetAfibBtn', 'presetDvtBtn', 'presetBleedBtn',
+        'labelPatientName', 'labelPatientAge', 'labelCurrentMed', 'optMedNone',
+        'optMedWarfarin', 'optMedApixaban', 'optMedRivaroxaban', 'optMedDabigatran',
+        'optMedEdoxaban', 'optMedHeparin', 'optMedAntiplatelet', 'optMedPotentAntiplatelet',
+        'optMedBetaBlocker', 'optMedRhythmCardio', 'optMedOtherNotListed',
+        'labelOtherUnlistedMed', 'labelOtherMeds', 'labelPdfUpload', 'clearPdfBtn',
+        'labelChronicConditions', 'condAfib',
+        'condDvt', 'condHtn', 'condDm', 'condLiverKidney', 'condValve', 'labelDoctorNotes',
+        'analyzeBtnText', 'aiBadge', 'aiPanelTitle', 'aiLoadingText', 'diagHeading',
+        'durationLabel', 'medsHeading', 'medsTag', 'otherCondHeading', 'sideEffectsHeading',
+        'sourcesHeading', 'sourcesTag', 'modelTag'
+      ];
+
+      textIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && typeof t[id] === 'string') {
+          el.textContent = t[id];
+        }
+      });
+
+      const disclaimerEl = document.getElementById('disclaimerText');
+      if (disclaimerEl) disclaimerEl.innerHTML = t.disclaimerText;
+
+      const statusTextEl = document.getElementById('statusText');
+      if (statusTextEl) {
+        if (connectionMode === 'simulation') statusTextEl.textContent = t.statusSimActive;
+        else if (isBoardConnected) statusTextEl.textContent = t.statusConnectedEsp;
+        else statusTextEl.textContent = t.statusWaitingEsp;
+      }
+
+      updateBpmUI(currentBpm);
+      if (hasSubmittedAnalysis) {
+        recalculateThinningIndex();
+        renderInstantClinicalSynthesis();
+      } else {
+        setLockedClinicalOutputs();
+      }
+    }
+
+    function setConnectionMode(mode, silent = false) {
+      connectionMode = mode === 'simulation' ? 'simulation' : 'esp32';
+      const t = i18n[currentLang];
+      const btnLive = document.getElementById('btnLiveMode');
+      const btnSim = document.getElementById('btnSimMode');
+      const espGroup = document.getElementById('espInputGroup');
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+
+      if (pollTimer) {
+        clearTimeout(pollTimer);
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+
+      if (connectionMode === 'simulation') {
+        isConnectApproved = false;
+        isBoardConnected = false;
+        hasPulseFromBoard = false;
+        isPulseLocked = false;
+        pulseCaptureStartAt = 0;
+        pulseHistory20s = [];
+        hasSubmittedAnalysis = false;
+        currentBpm = 0;
+        estimatedThinningIndex = null;
+        beatTimestamps = [];
+        recentBpmSamples = [];
+        lastPayloadStamp = '';
+        lastBoardBeatAt = 0;
+        lastAcceptedBeatAt = 0;
+        lastValidFingerSeenAt = 0;
+        boardBeatPulse = 0;
+
+        if (btnSim) btnSim.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-amethyst text-linen shadow cursor-pointer';
+        if (btnLive) btnLive.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-amethystSoft hover:text-linen cursor-pointer';
+        if (espGroup) espGroup.classList.add('hidden');
+        if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amethystSoft';
+        if (statusText) statusText.textContent = t.statusSimActive;
+
+        updateBpmUI(0);
+        setLockedClinicalOutputs();
+        if (!silent) showToast(t.toastSimMode);
+      } else {
+        if (btnLive) btnLive.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-amethyst text-linen shadow cursor-pointer';
+        if (btnSim) btnSim.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-amethystSoft hover:text-linen cursor-pointer';
+        if (espGroup) espGroup.classList.remove('hidden');
+
+        if (!isBoardConnected) {
+          if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amethystSoft animate-pulse';
+          if (statusText) statusText.textContent = t.statusWaitingEsp;
+          updateBpmUI(0);
+          setLockedClinicalOutputs();
+        }
+
+        if (isConnectApproved) {
+          fetchEsp32Data(false);
+          startBoardPolling();
+        }
+      }
+    }
+
+    function startBoardPolling() {
+      if (pollTimer) {
+        clearTimeout(pollTimer);
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+
+      if (!isConnectApproved || connectionMode !== 'esp32') {
+        return;
+      }
+
+      const scheduleNextPoll = (delayMs = 220) => {
+        if (pollTimer) clearTimeout(pollTimer);
+        pollTimer = setTimeout(async () => {
+          if (connectionMode === 'esp32' && isConnectApproved) {
+            await fetchEsp32Data(false);
+          }
+          if (connectionMode === 'esp32' && isConnectApproved) {
+            const adaptiveDelay = consecutivePollErrors === 0
+              ? 220
+              : Math.min(1400, 250 * Math.pow(1.4, Math.min(consecutivePollErrors, 5)));
+            scheduleNextPoll(adaptiveDelay);
+          }
+        }, delayMs);
+      };
+
+      scheduleNextPoll(220);
+    }
+
+    function pushFastAccurateBpm(rawBpm) {
+      if (!isReasonableBpm(rawBpm)) return null;
+      const rounded = Math.round(rawBpm);
+
+      if (recentBpmSamples.length >= 2) {
+        const sorted = [...recentBpmSamples].sort((a, b) => a - b);
+        const median = sorted[Math.floor(sorted.length / 2)];
+        if (Math.abs(rounded - median) > 85) {
+          return median;
+        }
+      }
+
+      recentBpmSamples.push(rounded);
+      if (recentBpmSamples.length > 2) {
+        recentBpmSamples.shift();
+      }
+
+      if (recentBpmSamples.length === 1) {
+        return recentBpmSamples[0];
+      }
+      return Math.round(recentBpmSamples[0] * 0.15 + recentBpmSamples[1] * 0.85);
+    }
+
+    function computeBpmFromBoardPayload(data) {
+      const now = Date.now();
+      let computed = null;
+
+      const irRaw = typeof data.ir === 'number'
+        ? data.ir
+        : (typeof data.IR === 'number' ? data.IR : null);
+      const redRaw = typeof data.red === 'number'
+        ? data.red
+        : (typeof data.RED === 'number' ? data.RED : null);
+      const directVal = data.bpm ?? data.beatAvg ?? data.beatsPerMinute ?? data.heartRate ?? data.hr ?? data.avgBpm ?? null;
+      const ibiRaw = data.ibi ?? data.IBI ?? data.intervalMs ?? null;
+      const beatFlag = Boolean(data.beat || data.pulse || data.detectedBeat);
+      const numericBpmPositive = directVal !== null && directVal !== undefined && directVal !== '' && Number(directVal) > 0;
+      const numericIbiValid = ibiRaw !== null && ibiRaw !== undefined && ibiRaw !== '' && Number(ibiRaw) >= 343 && Number(ibiRaw) <= 1333;
+
+      let signalIndicatesFinger = beatFlag || numericBpmPositive || numericIbiValid || data.finger === true || data.hasFinger === true;
+
+      if (irRaw !== null) {
+        if (irRollingBaseline === null) {
+          irRollingBaseline = irRaw;
+        } else {
+          irRollingBaseline = irRollingBaseline * 0.92 + irRaw * 0.08;
+        }
+        const deltaFromBaseline = Math.abs(irRaw - irRollingBaseline);
+        const stepChange = prevRawIr !== null ? Math.abs(irRaw - prevRawIr) : 0;
+        prevRawIr = irRaw;
+
+        if (irRaw > 8000 || deltaFromBaseline > 350 || stepChange > 250) {
+          signalIndicatesFinger = true;
+        }
+      } else if (redRaw !== null && redRaw > 8000) {
+        signalIndicatesFinger = true;
+      }
+
+      const fingerExplicitFalse = (data.finger === false || data.hasFinger === false || data.noFinger === true) && !signalIndicatesFinger;
+      const fingerPresent = !fingerExplicitFalse && signalIndicatesFinger;
+
+      if (fingerPresent) {
+        lastValidFingerSeenAt = now;
+      } else if (fingerExplicitFalse && (now - lastValidFingerSeenAt) > 250) {
+        return null;
+      }
+
+      const payloadSignature = `${directVal}|${ibiRaw}|${beatFlag}|${irRaw ?? ''}`;
+      const isFreshSample = payloadSignature !== lastPayloadStamp;
+      lastPayloadStamp = payloadSignature;
+
+      if (directVal !== null && directVal !== undefined && directVal !== '') {
+        const numDirect = Number(directVal);
+        if (!Number.isNaN(numDirect) && numDirect >= 45 && numDirect <= 175) {
+          computed = isFreshSample
+            ? pushFastAccurateBpm(numDirect)
+            : (recentBpmSamples.length > 0 ? recentBpmSamples[recentBpmSamples.length - 1] : Math.round(numDirect));
+        }
+      }
+
+      if (ibiRaw !== null && ibiRaw !== undefined && ibiRaw !== '') {
+        const ibiVal = Number(ibiRaw);
+        if (!Number.isNaN(ibiVal) && ibiVal >= 343 && ibiVal <= 1333) {
+          const ibiBpm = Math.round(60000 / ibiVal);
+          if (ibiBpm >= 45 && ibiBpm <= 175) {
+            if (isFreshSample) {
+              beatTimestamps.push(ibiBpm);
+              if (beatTimestamps.length > 5) beatTimestamps.shift();
+              boardBeatPulse = 1.0;
+              lastAcceptedBeatAt = now;
+            }
+            const smoothedIbi = isFreshSample
+              ? pushFastAccurateBpm(ibiBpm)
+              : (recentBpmSamples.length > 0 ? recentBpmSamples[recentBpmSamples.length - 1] : ibiBpm);
+            if (computed === null && smoothedIbi !== null) {
+              computed = smoothedIbi;
+            }
+          }
+        }
+      }
+
+      if (beatFlag && isFreshSample && fingerPresent) {
+        boardBeatPulse = 1.0;
+        if (lastBoardBeatAt > 0) {
+          const dt = now - lastBoardBeatAt;
+          if (dt >= 343 && dt <= 1333) {
+            const beatBpm = Math.round(60000 / dt);
+            if (beatBpm >= 45 && beatBpm <= 175) {
+              beatTimestamps.push(beatBpm);
+              if (beatTimestamps.length > 5) beatTimestamps.shift();
+              const smoothedBeat = pushFastAccurateBpm(beatBpm);
+              if (computed === null && smoothedBeat !== null) {
+                computed = smoothedBeat;
+              }
+            }
+          }
+        }
+        lastBoardBeatAt = now;
+        lastAcceptedBeatAt = now;
+      } else if (irRaw !== null && fingerPresent && !fingerExplicitFalse) {
+        irMinBaseline = Math.min(irMinBaseline, irRaw);
+        irMaxBaseline = Math.max(irMaxBaseline, irRaw);
+        const span = Math.max(120, irMaxBaseline - irMinBaseline);
+        const peakThreshold = irMinBaseline + span * 0.5;
+
+        const isLocalPeak = irRaw >= peakThreshold && irRaw >= lastIrSample && lastIrSample >= prevIrSample;
+        if (isLocalPeak && (now - lastAcceptedBeatAt) >= 343) {
+          boardBeatPulse = 1.0;
+          if (lastBoardBeatAt > 0) {
+            const dt = now - lastBoardBeatAt;
+            if (dt >= 343 && dt <= 1333) {
+              const irBpm = Math.round(60000 / dt);
+              if (irBpm >= 45 && irBpm <= 175) {
+                beatTimestamps.push(irBpm);
+                if (beatTimestamps.length > 5) beatTimestamps.shift();
+                const smoothedIr = pushFastAccurateBpm(irBpm);
+                if (computed === null && smoothedIr !== null) {
+                  computed = smoothedIr;
+                }
+              }
+            }
+          }
+          lastBoardBeatAt = now;
+          lastAcceptedBeatAt = now;
+        }
+        prevIrSample = lastIrSample;
+        lastIrSample = irRaw;
+      }
+
+      if (fingerPresent && computed === null && !isPulseLocked && !pulseCaptureStartAt) {
+        pulseCaptureStartAt = now;
+        boardBeatPulse = Math.max(boardBeatPulse, 0.45);
+      }
+
+      return computed;
+    }
+
+    async function fetchEsp32Data(manualTrigger = false) {
+      if (!manualTrigger && !isConnectApproved) {
+        return;
+      }
+
+      if (isPollingInFlight) {
+        if (!manualTrigger) return;
+      }
+      isPollingInFlight = true;
+
+      const t = i18n[currentLang];
+      const inputEl = document.getElementById('espEndpointInput');
+      let endpoint = inputEl ? inputEl.value.trim() : '';
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+
+      if (!endpoint) {
+        isConnectApproved = false;
+        isPollingInFlight = false;
+        if (manualTrigger) {
+          showToast(currentLang === 'ar' ? 'اكتب رابط الجهاز أولاً ثم اضغط Connect' : 'Enter device endpoint first, then click Connect');
+        }
+        return;
+      }
+
+      if (manualTrigger) {
+        isConnectApproved = true;
+        consecutivePollErrors = 0;
+        startBoardPolling();
+      }
+
+      if (/^[\d.]+(:\d+)?(\/.*)?$/.test(endpoint)) {
+        endpoint = `http://${endpoint}`;
+      }
+
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 900);
+        const sep = endpoint.includes('?') ? '&' : '?';
+        const requestUrl = `${endpoint}${sep}_ts=${Date.now()}`;
+        const response = await fetch(requestUrl, {
+          method: 'GET',
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const payload = await response.json();
+        if (!payload || typeof payload !== 'object') {
+          throw new Error('Invalid JSON payload');
+        }
+
+        consecutivePollErrors = 0;
+        isBoardConnected = true;
+
+        if (isPulseLocked && isReasonableBpm(currentBpm)) {
+          hasPulseFromBoard = true;
+          updateBpmUI(currentBpm);
+        } else {
+          const boardBpm = computeBpmFromBoardPayload(payload);
+          const fingerDetectedNow = lastValidFingerSeenAt > 0 && (Date.now() - lastValidFingerSeenAt) <= 600;
+          if (isReasonableBpm(boardBpm)) {
+            const now = Date.now();
+            if (!pulseCaptureStartAt) {
+              pulseCaptureStartAt = now;
+            }
+            pulseHistory20s.push(Math.round(boardBpm));
+            boardBeatPulse = Math.max(boardBeatPulse, 0.45);
+
+            const elapsedMs = now - pulseCaptureStartAt;
+            if (elapsedMs >= 20000) {
+              const dominantBpm = computeDominantLogicalBpm(pulseHistory20s) || Math.round(boardBpm);
+              currentBpm = dominantBpm;
+              hasPulseFromBoard = true;
+              isPulseLocked = true;
+              updateBpmUI(currentBpm);
+            } else {
+              currentBpm = 0;
+              hasPulseFromBoard = false;
+              updateBpmUI(0);
+            }
+          } else if (fingerDetectedNow && !isPulseLocked) {
+            if (!pulseCaptureStartAt) {
+              pulseCaptureStartAt = Date.now();
+            }
+            boardBeatPulse = Math.max(boardBeatPulse, 0.35);
+            currentBpm = 0;
+            hasPulseFromBoard = false;
+            updateBpmUI(0);
+          } else if (!isPulseLocked && (payload.finger === false || payload.bpm === 0 || payload.beatAvg === 0)) {
+            if (pulseHistory20s.length === 0) {
+              currentBpm = 0;
+              hasPulseFromBoard = false;
+              estimatedThinningIndex = null;
+              recentBpmSamples = [];
+              updateBpmUI(0);
+            }
+          }
+        }
+
+        if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-linen animate-pulse';
+        if (statusText) {
+          if (isPulseLocked) {
+            statusText.textContent = currentLang === 'ar'
+              ? `تم تثبيت النبض الدقيق بعد 20 ثانية عند (${currentBpm} نبضة/د) • اضغط Analyze لعرض السيولة والأدوية`
+              : `Accurate pulse locked after 20s at (${currentBpm} BPM) • Click Analyze to view index & medications`;
+          } else if (pulseCaptureStartAt > 0) {
+            const remainingSec = Math.max(1, Math.ceil((20000 - (Date.now() - pulseCaptureStartAt)) / 1000));
+            statusText.textContent = currentLang === 'ar'
+              ? `جاري القياس الدقيق وتجميع القراءات (${pulseHistory20s.length} عينة) • سيظهر ويثبت النبض بعد ${remainingSec}ث`
+              : `Measuring accurate pulse (${pulseHistory20s.length} samples) • Result will appear & lock in ${remainingSec}s`;
+          } else {
+            statusText.textContent = t.statusConnectedEsp;
+          }
+        }
+
+        if (hasSubmittedAnalysis) {
+          recalculateThinningIndex();
+          renderInstantClinicalSynthesis();
+        } else {
+          setLockedClinicalOutputs();
+        }
+
+        if (manualTrigger) showToast(t.toastEspConnected);
+      } catch (error) {
+        consecutivePollErrors += 1;
+        isBoardConnected = false;
+        if (!isPulseLocked && pulseHistory20s.length === 0) {
+          hasPulseFromBoard = false;
+          currentBpm = 0;
+          estimatedThinningIndex = null;
+          beatTimestamps = [];
+          recentBpmSamples = [];
+          lastBoardBeatAt = 0;
+          lastAcceptedBeatAt = 0;
+          boardBeatPulse = 0;
+        }
+
+        const reason = error && error.name === 'AbortError'
+          ? 'Slow Response'
+          : (error && error.message ? error.message : 'Network / CORS');
+
+        if (statusDot) statusDot.className = isPulseLocked
+          ? 'w-2.5 h-2.5 rounded-full bg-linen'
+          : 'w-2.5 h-2.5 rounded-full bg-amethystSoft';
+
+        if (statusText) {
+          statusText.textContent = isPulseLocked
+            ? (currentLang === 'ar'
+                ? `نبض المريض مثبت نهائياً (${currentBpm} نبضة/د) • (${reason})`
+                : `Patient pulse locked (${currentBpm} BPM) • (${reason})`)
+            : `${t.statusErrorEsp} (${reason})`;
+        }
+
+        updateBpmUI(currentBpm);
+        if (hasSubmittedAnalysis) {
+          recalculateThinningIndex();
+          renderInstantClinicalSynthesis();
+        } else {
+          setLockedClinicalOutputs();
+        }
+
+        if (manualTrigger) showToast(`${t.toastEspError} [${reason}]`);
+      } finally {
+        isPollingInFlight = false;
+      }
+    }
+
+    function updateBpmUI(bpm) {
+      const t = i18n[currentLang];
+      const bpmEl = document.getElementById('bpmValue');
+      const statusEl = document.getElementById('bpmStatusLabel');
+      const heartIcon = document.getElementById('heartIcon');
+
+      if (!isPulseLocked || !isReasonableBpm(bpm)) {
+        if (bpmEl) bpmEl.textContent = '--';
+        if (statusEl) {
+          if (pulseCaptureStartAt > 0 && !isPulseLocked) {
+            const rem = Math.max(1, Math.ceil((20000 - (Date.now() - pulseCaptureStartAt)) / 1000));
+            statusEl.textContent = currentLang === 'ar'
+              ? `جاري الفحص الدقيق... يظهر بعد ${rem}ث`
+              : `Calibrating accuracy... ready in ${rem}s`;
+            statusEl.className = 'text-xs font-bold text-linen mt-1';
+          } else {
+            statusEl.textContent = t.bpmDisconnected;
+            statusEl.className = 'text-xs font-bold text-amethystSoft mt-1';
+          }
+        }
+        if (heartIcon) {
+          heartIcon.style.animationDuration = pulseCaptureStartAt > 0 ? '0.85s' : '0s';
+        }
+        return;
+      }
+
+      if (bpmEl) bpmEl.textContent = bpm;
+      if (heartIcon) {
+        const beatDuration = Math.max(0.35, 60 / bpm);
+        heartIcon.style.animationDuration = `${beatDuration.toFixed(2)}s`;
+      }
+
+      if (statusEl) {
+        const stageSuffix = currentLang === 'ar' ? ' • مثبت بدقة (20ث)' : ' • Locked & Verified (20s)';
+        if (bpm < 60) {
+          statusEl.textContent = `${t.bpmLow}${stageSuffix}`;
+          statusEl.className = 'text-xs font-bold text-linen mt-1';
+        } else if (bpm <= 100) {
+          statusEl.textContent = `${t.bpmNormal}${stageSuffix}`;
+          statusEl.className = 'text-xs font-bold text-linen mt-1';
+        } else {
+          statusEl.textContent = `${t.bpmHigh}${stageSuffix}`;
+          statusEl.className = 'text-xs font-bold text-linen mt-1';
+        }
+      }
+    }
+
+    function resizePulseCanvas() {
+      const canvas = document.getElementById('pulseCanvas');
+      if (!canvas || !canvas.parentElement) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.max(200, Math.floor(rect.width));
+      canvas.height = Math.max(100, Math.floor(rect.height));
+    }
+
+    function renderPulseWave() {
+      const canvas = document.getElementById('pulseCanvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+
+        let sample = 0;
+        const isMeasuring = pulseCaptureStartAt > 0 && !isPulseLocked && isBoardConnected;
+        if ((isPulseLocked && isReasonableBpm(currentBpm)) || isMeasuring) {
+          const waveRateBpm = isPulseLocked ? currentBpm : 72;
+          wavePhase += (waveRateBpm / 60) * 0.16;
+          const phase = wavePhase % (Math.PI * 2);
+          const spike = boardBeatPulse > 0.04 ? boardBeatPulse * 0.28 : 0;
+          boardBeatPulse *= 0.88;
+
+          if (phase < 0.35) {
+            sample = Math.sin((phase / 0.35) * Math.PI) * (0.85 + spike);
+          } else if (phase < 0.7) {
+            sample = Math.sin(((phase - 0.35) / 0.35) * Math.PI) * 0.32;
+          } else {
+            sample = Math.sin(phase * 2) * 0.04;
+          }
+        }
+
+        waveformPoints.push(sample);
+        if (waveformPoints.length > 120) waveformPoints.shift();
+
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(200, 190, 200, 0.12)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < w; x += 32) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+        }
+        for (let y = 0; y < h; y += 28) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = ((isPulseLocked && isReasonableBpm(currentBpm)) || isMeasuring) ? '#C8BEC8' : '#8E8498';
+        ctx.lineWidth = 2.6;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+
+        const midY = h * 0.58;
+        const amp = h * 0.38;
+        waveformPoints.forEach((pt, idx) => {
+          const x = (idx / (waveformPoints.length - 1)) * w;
+          const y = midY - pt * amp;
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      requestAnimationFrame(renderPulseWave);
+    }
+
+    function getEnteredAge() {
+      const ageEl = document.getElementById('patientAge');
+      const raw = ageEl ? ageEl.value.trim() : '';
+      if (!raw) return null;
+      const parsed = parseInt(raw, 10);
+      return Number.isNaN(parsed) || parsed <= 0 ? null : parsed;
+    }
+
+    function hasAnyInputData() {
+      const nameVal = (document.getElementById('patientName')?.value || '').trim();
+      const ageVal = getEnteredAge();
+      const medVal = document.getElementById('currentMedSelect')?.value || '';
+      const unlistedVal = (document.getElementById('otherUnlistedMedInput')?.value || '').trim();
+      const otherMedsVal = (document.getElementById('customMedsNotes')?.value || '').trim();
+      const notesVal = (document.getElementById('doctorNotes')?.value || '').trim();
+      const checkedCount = document.querySelectorAll('.chronic-cb:checked').length;
+
+      return Boolean(
+        nameVal ||
+        ageVal !== null ||
+        medVal ||
+        unlistedVal ||
+        otherMedsVal ||
+        notesVal ||
+        checkedCount > 0 ||
+        uploadedPdfInfo
+      );
+    }
+
+    function handleHistoryFieldChange() {
+      hasSubmittedAnalysis = false;
+      setLockedClinicalOutputs();
+    }
+
+    function handleMedSelectChange() {
+      const selectEl = document.getElementById('currentMedSelect');
+      const wrapper = document.getElementById('otherNotListedWrapper');
+      if (selectEl && wrapper) {
+        if (selectEl.value === 'other_not_listed') {
+          wrapper.classList.remove('hidden');
+        } else {
+          wrapper.classList.add('hidden');
+        }
+      }
+      hasSubmittedAnalysis = false;
+      setLockedClinicalOutputs();
+    }
+
+    function getEffectiveMedicationSelection() {
+      const selectVal = document.getElementById('currentMedSelect')?.value || '';
+      if (selectVal === 'other_not_listed') {
+        const customName = (document.getElementById('otherUnlistedMedInput')?.value || '').trim();
+        return customName ? `other_not_listed:${customName}` : 'other_not_listed';
+      }
+      return selectVal;
+    }
+
+    async function extractTextFromPdfBuffer(arrayBuffer) {
+      try {
+        const bytes = new Uint8Array(arrayBuffer);
+        const decoder = new TextDecoder('latin1');
+        const rawText = decoder.decode(bytes);
+        const matches = [];
+        const parenRegex = /\(([^()]{2,200})\)/g;
+        let match;
+        while ((match = parenRegex.exec(rawText)) !== null && matches.length < 40) {
+          const cleaned = match[1]
+            .replace(/\\[nrtbf()\\]/g, ' ')
+            .replace(/[^\x20-\x7E\u0600-\u06FF\s]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (cleaned.length >= 3 && !/^(PDF-|obj|endobj|stream|endstream|Font|Type|ProcSet)/i.test(cleaned)) {
+            if (!matches.includes(cleaned)) matches.push(cleaned);
+          }
+        }
+        return matches.join(' • ').slice(0, 800);
+      } catch (err) {
+        return '';
+      }
+    }
+
+    function analyzePdfSignals(pdfInfo) {
+      const combined = `${pdfInfo?.name || ''} ${pdfInfo?.extractedSnippet || ''}`.toLowerCase();
+      return {
+        hasPdf: Boolean(pdfInfo),
+        warfarin: /\b(warfarin|coumadin|وارفارين)\b/i.test(combined),
+        doac: /\b(apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|lixiana|أبيكسابان|ريفاروكسابان)\b/i.test(combined),
+        heparin: /\b(heparin|enoxaparin|clexane|هيبارين|إينوكسابارين)\b/i.test(combined),
+        antiplatelet: /\b(aspirin|clopidogrel|plavix|ticagrelor|prasugrel|أسبرين|كلوبيدوجريل)\b/i.test(combined),
+        rateDrug: /\b(beta.?blocker|metoprolol|bisoprolol|carvedilol|amiodarone|digoxin|ميتوبرولول|بيسوبرولول|أميودارون|ديجوكسين)\b/i.test(combined),
+        afib: /\b(afib|atrial fibrillation|رجفان أذيني)\b/i.test(combined),
+        dvtPe: /\b(dvt|pulmonary embolism|pe|thrombosis|جلطة)\b/i.test(combined),
+        hepaticRenal: /\b(hepatic|liver|renal|kidney|ckd|cirrhosis|كبد|كلى|قصور)\b/i.test(combined),
+        valve: /\b(valve|prosthetic|صمام)\b/i.test(combined),
+        bleeding: /\b(bleed|bleeding|hemorrhage|inr\s*>?\s*3|نزيف)\b/i.test(combined),
+        hypertension: /\b(hypertension|htn|blood pressure|ضغط)\b/i.test(combined),
+        diabetes: /\b(diabetes|dm|حساسية الأنسولين|سكري)\b/i.test(combined)
+      };
+    }
+
+    async function handlePdfHistoryUpload(event) {
+      const t = i18n[currentLang];
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+
+      hasSubmittedAnalysis = false;
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const extractedSnippet = await extractTextFromPdfBuffer(buffer);
+        uploadedPdfInfo = {
+          name: file.name,
+          sizeKb: Math.max(1, Math.round(file.size / 1024)),
+          extractedSnippet
+        };
+
+        const statusRow = document.getElementById('pdfStatusRow');
+        const summaryEl = document.getElementById('pdfFileSummary');
+        if (statusRow) statusRow.classList.remove('hidden');
+        if (summaryEl) {
+          summaryEl.textContent = `${file.name} (${uploadedPdfInfo.sizeKb} KB)`;
+        }
+
+        showToast(t.pdfLoadedToast);
+        setLockedClinicalOutputs();
+      } catch (err) {
+        uploadedPdfInfo = {
+          name: file.name,
+          sizeKb: Math.max(1, Math.round(file.size / 1024)),
+          extractedSnippet: ''
+        };
+        const statusRow = document.getElementById('pdfStatusRow');
+        const summaryEl = document.getElementById('pdfFileSummary');
+        if (statusRow) statusRow.classList.remove('hidden');
+        if (summaryEl) summaryEl.textContent = `${file.name} (${uploadedPdfInfo.sizeKb} KB)`;
+        setLockedClinicalOutputs();
+      }
+    }
+
+    function clearPdfHistory() {
+      const t = i18n[currentLang];
+      const inputEl = document.getElementById('pdfHistoryInput');
+      const statusRow = document.getElementById('pdfStatusRow');
+      if (inputEl) inputEl.value = '';
+      if (statusRow) statusRow.classList.add('hidden');
+      uploadedPdfInfo = null;
+      hasSubmittedAnalysis = false;
+      showToast(t.pdfClearedToast);
+      setLockedClinicalOutputs();
+    }
+
+    function resetPulseAndPatient(silent = false) {
+      const t = i18n[currentLang];
+
+      currentBpm = 0;
+      hasPulseFromBoard = false;
+      isPulseLocked = false;
+      pulseCaptureStartAt = 0;
+      pulseHistory20s = [];
+      hasSubmittedAnalysis = false;
+      estimatedThinningIndex = null;
+      beatTimestamps = [];
+      recentBpmSamples = [];
+      lastPayloadStamp = '';
+      lastBoardBeatAt = 0;
+      lastAcceptedBeatAt = 0;
+      lastValidFingerSeenAt = 0;
+      lastIrSample = 0;
+      prevIrSample = 0;
+      irMinBaseline = Infinity;
+      irMaxBaseline = -Infinity;
+      irRollingBaseline = null;
+      prevRawIr = null;
+      boardBeatPulse = 0;
+      waveformPoints = new Array(120).fill(0);
+      wavePhase = 0;
+
+      const form = document.getElementById('medicalHistoryForm');
+      if (form) form.reset();
+
+      const wrapper = document.getElementById('otherNotListedWrapper');
+      if (wrapper) wrapper.classList.add('hidden');
+
+      const pdfInputEl = document.getElementById('pdfHistoryInput');
+      const pdfStatusRow = document.getElementById('pdfStatusRow');
+      if (pdfInputEl) pdfInputEl.value = '';
+      if (pdfStatusRow) pdfStatusRow.classList.add('hidden');
+      uploadedPdfInfo = null;
+
+      updateBpmUI(0);
+      setLockedClinicalOutputs();
+
+      if (!silent) {
+        showToast(t.resetPulseToast);
+      }
+    }
+
+    function resetMedicalForm() {
+      const form = document.getElementById('medicalHistoryForm');
+      if (form) form.reset();
+      hasSubmittedAnalysis = false;
+      handleMedSelectChange();
+      clearPdfHistory();
+      setLockedClinicalOutputs();
+    }
+
+    function applyPreset(presetKey) {
+      const nameEl = document.getElementById('patientName');
+      const ageEl = document.getElementById('patientAge');
+      const medEl = document.getElementById('currentMedSelect');
+      const unlistedEl = document.getElementById('otherUnlistedMedInput');
+      const otherMedsEl = document.getElementById('customMedsNotes');
+      const notesEl = document.getElementById('doctorNotes');
+      const checkboxes = document.querySelectorAll('.chronic-cb');
+
+      checkboxes.forEach((cb) => { cb.checked = false; });
+      if (unlistedEl) unlistedEl.value = '';
+
+      if (presetKey === 'afib') {
+        if (nameEl) nameEl.value = 'PT-1042';
+        if (ageEl) ageEl.value = '68';
+        if (medEl) medEl.value = 'apixaban';
+        if (otherMedsEl) otherMedsEl.value = 'Bisoprolol 2.5 mg';
+        if (notesEl) notesEl.value = 'Palpitations and mild exertional fatigue; evaluate anticoagulation & rhythm.';
+        checkboxes.forEach((cb) => {
+          if (cb.value === 'afib' || cb.value === 'hypertension') cb.checked = true;
+        });
+      } else if (presetKey === 'dvt') {
+        if (nameEl) nameEl.value = 'PT-2089';
+        if (ageEl) ageEl.value = '52';
+        if (medEl) medEl.value = 'warfarin';
+        if (otherMedsEl) otherMedsEl.value = 'None';
+        if (notesEl) notesEl.value = 'Post-DVT follow-up; verify estimated thinning trend & adherence.';
+        checkboxes.forEach((cb) => {
+          if (cb.value === 'dvt_pe') cb.checked = true;
+        });
+      } else if (presetKey === 'bleedRisk') {
+        if (nameEl) nameEl.value = 'PT-3017';
+        if (ageEl) ageEl.value = '71';
+        if (medEl) medEl.value = 'warfarin';
+        if (otherMedsEl) otherMedsEl.value = 'Ibuprofen PRN, Amiodarone';
+        if (notesEl) notesEl.value = 'Easy bruising and hepatic impairment; monitor bleeding risk closely.';
+        checkboxes.forEach((cb) => {
+          if (cb.value === 'liver_kidney' || cb.value === 'afib') cb.checked = true;
+        });
+      }
+
+      const wrapper = document.getElementById('otherNotListedWrapper');
+      if (wrapper) wrapper.classList.add('hidden');
+
+      hasSubmittedAnalysis = false;
+      setLockedClinicalOutputs();
+    }
+
+    function setLockedClinicalOutputs() {
+      const t = i18n[currentLang];
+      const age = getEnteredAge();
+      const hasPulse = hasValidBoardPulse();
+      const hasData = hasAnyInputData();
+
+      estimatedThinningIndex = null;
+
+      const indexValEl = document.getElementById('thinningIndexValue');
+      const badgeEl = document.getElementById('thinningStatusBadge');
+      const barEl = document.getElementById('thinningProgressBar');
+      const factorEl = document.getElementById('formulaFactorSummary');
+
+      if (indexValEl) indexValEl.textContent = '--';
+      if (badgeEl) {
+        badgeEl.textContent = currentLang === 'ar' ? 'اضغط Analyze' : 'Click Analyze';
+        badgeEl.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slateCard text-linen border border-amethystSoft/35';
+      }
+      if (barEl) {
+        barEl.style.width = '0%';
+        barEl.className = 'h-full rounded-full bg-amethystSoft transition-all duration-500';
+      }
+      if (factorEl) {
+        factorEl.textContent = (hasPulse || hasData)
+          ? (currentLang === 'ar'
+              ? `${hasPulse ? `النبض (${currentBpm})` : 'بيانات مدخلة'}${uploadedPdfInfo ? ' + PDF' : ''} • بانتظار ضغط Analyze`
+              : `${hasPulse ? `Pulse (${currentBpm})` : 'Inputs Entered'}${uploadedPdfInfo ? ' + PDF' : ''} • Click Analyze`)
+          : (currentLang === 'ar' ? 'بانتظار الضغط على Analyze' : 'Pending Analyze Click');
+      }
+
+      const bpmChip = document.getElementById('summaryBpmChip');
+      const idxChip = document.getElementById('summaryIndexChip');
+      const ageChip = document.getElementById('summaryAgeChip');
+      if (bpmChip) bpmChip.textContent = t.chipBpm(hasPulse ? currentBpm : '--');
+      if (idxChip) idxChip.textContent = t.chipIndex('--');
+      if (ageChip) ageChip.textContent = t.chipAge(age !== null ? age : '--');
+
+      const diagEl = document.getElementById('diagText');
+      const durEl = document.getElementById('durationValue');
+      const followEl = document.getElementById('durationFollowup');
+      const medsList = document.getElementById('suggestedMedsList');
+      const otherList = document.getElementById('otherConditionsList');
+      const sideList = document.getElementById('sideEffectsList');
+      const sourcesList = document.getElementById('analysisSourcesList');
+      const tsEl = document.getElementById('analysisTimestamp');
+
+      if (diagEl) diagEl.textContent = t.lockedDiagnosisText;
+      if (durEl) durEl.textContent = t.lockedDurationText;
+      if (followEl) followEl.textContent = t.lockedDurationFollowup;
+      if (medsList) medsList.innerHTML = `<li>${t.lockedMedsItem}</li>`;
+      if (otherList) otherList.innerHTML = `<li>${t.lockedOtherItem}</li>`;
+      if (sideList) sideList.innerHTML = `<li>${t.lockedSideItem}</li>`;
+      if (sourcesList) sourcesList.innerHTML = `<li>${t.lockedSourcesItem}</li>`;
+      if (tsEl) tsEl.textContent = t.awaitingAnalysis;
+    }
+
+    function recalculateThinningIndex() {
+      const hasPulse = hasValidBoardPulse();
+      const hasData = hasAnyInputData();
+
+      if (!hasSubmittedAnalysis || (!hasPulse && !hasData)) {
+        estimatedThinningIndex = null;
+        setLockedClinicalOutputs();
+        return;
+      }
+
+      const t = i18n[currentLang];
+      const age = getEnteredAge() ?? 55;
+      const med = getEffectiveMedicationSelection();
+      const otherMeds = (document.getElementById('customMedsNotes')?.value || '').toLowerCase();
+      const notes = (document.getElementById('doctorNotes')?.value || '').toLowerCase();
+      const conditions = Array.from(document.querySelectorAll('.chronic-cb:checked')).map((cb) => cb.value);
+      const pdfSignals = analyzePdfSignals(uploadedPdfInfo);
+
+      let score = 0.95;
+
+      if (hasPulse) {
+        if (currentBpm > 105) score += 0.14;
+        else if (currentBpm < 55) score += 0.10;
+        else score += 0.03;
+      } else {
+        score += 0.04;
+      }
+
+      if (age >= 75) score += 0.24;
+      else if (age >= 65) score += 0.14;
+
+      if (med === 'warfarin' || pdfSignals.warfarin) score += 1.15;
+      else if (['apixaban', 'rivaroxaban', 'dabigatran', 'edoxaban'].includes(med) || pdfSignals.doac) score += 0.95;
+      else if (med === 'enoxaparin_heparin' || pdfSignals.heparin) score += 0.85;
+      else if (med === 'ticagrelor_prasugrel') score += 0.65;
+      else if (med === 'aspirin_clopidogrel' || pdfSignals.antiplatelet) score += 0.45;
+      else if (med.startsWith('other_not_listed:')) score += 0.22;
+
+      if (conditions.includes('liver_kidney') || pdfSignals.hepaticRenal) score += 0.48;
+      if (conditions.includes('valve') || pdfSignals.valve) score += 0.32;
+      if (conditions.includes('dvt_pe') || pdfSignals.dvtPe) score += 0.18;
+      if (conditions.includes('afib') || pdfSignals.afib) score += 0.12;
+
+      if (/aspirin|clopidogrel|plavix|warfarin|apixaban|rivaroxaban|nsaid|ibuprofen|naproxen|amiodarone/.test(otherMeds)) {
+        score += 0.28;
+      }
+      if (/bleed|bruis|epistaxis|inr|نزيف|كدمات|رعاف/.test(notes) || pdfSignals.bleeding) {
+        score += 0.35;
+      }
+      if (uploadedPdfInfo && !pdfSignals.warfarin && !pdfSignals.doac && !pdfSignals.heparin && !pdfSignals.hepaticRenal) {
+        score += 0.05;
+      }
+
+      estimatedThinningIndex = Number(Math.min(4.5, Math.max(0.6, score)).toFixed(2));
+
+      const indexValEl = document.getElementById('thinningIndexValue');
+      const badgeEl = document.getElementById('thinningStatusBadge');
+      const barEl = document.getElementById('thinningProgressBar');
+      const factorEl = document.getElementById('formulaFactorSummary');
+
+      if (indexValEl) indexValEl.textContent = estimatedThinningIndex.toFixed(2);
+
+      const pct = Math.min(100, Math.max(8, ((estimatedThinningIndex - 0.6) / (4.5 - 0.6)) * 100));
+      if (barEl) barEl.style.width = `${pct}%`;
+
+      if (badgeEl && barEl) {
+        if (estimatedThinningIndex < 1.8) {
+          badgeEl.textContent = t.thinningLow;
+          badgeEl.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-dolphin text-linen border border-amethystSoft/35';
+          barEl.className = 'h-full rounded-full bg-amethystSoft transition-all duration-500';
+        } else if (estimatedThinningIndex <= 3.0) {
+          badgeEl.textContent = t.thinningTarget;
+          badgeEl.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amethyst text-linen border border-amethystSoft/45';
+          barEl.className = 'h-full rounded-full bg-linen transition-all duration-500';
+        } else {
+          badgeEl.textContent = t.thinningHigh;
+          badgeEl.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slateCard text-linen border border-linen/60';
+          barEl.className = 'h-full rounded-full bg-linen transition-all duration-500';
+        }
+      }
+
+      if (factorEl) {
+        const parts = [];
+        if (hasPulse) parts.push(`${currentBpm} BPM`);
+        if (getEnteredAge() !== null) parts.push(`${age}y`);
+        if (med) parts.push(med.startsWith('other_not_listed:') ? med.replace('other_not_listed:', '') : med);
+        if (conditions.length) parts.push(`${conditions.length} cond.`);
+        if (uploadedPdfInfo) parts.push(`PDF (${uploadedPdfInfo.name})`);
+        factorEl.textContent = parts.length ? parts.join(' • ') : 'Clinical Inputs';
+      }
+    }
+
+    function runClinicalAiAnalysis(event) {
+      if (event) event.preventDefault();
+
+      hasSubmittedAnalysis = true;
+      recalculateThinningIndex();
+
+      const loadingBox = document.getElementById('aiLoadingBox');
+      const resultsContainer = document.getElementById('aiResultsContainer');
+
+      if (loadingBox) loadingBox.classList.remove('hidden');
+      if (resultsContainer) resultsContainer.classList.add('opacity-40');
+
+      setTimeout(() => {
+        if (loadingBox) loadingBox.classList.add('hidden');
+        if (resultsContainer) resultsContainer.classList.remove('opacity-40');
+        renderInstantClinicalSynthesis();
+        showToast(i18n[currentLang].toastAnalysisDone);
+      }, 150);
+    }
+
+    function renderInstantClinicalSynthesis() {
+      const hasPulse = hasValidBoardPulse();
+      const hasData = hasAnyInputData();
+
+      if (!hasSubmittedAnalysis || (!hasPulse && !hasData) || estimatedThinningIndex === null) {
+        setLockedClinicalOutputs();
+        return;
+      }
+
+      const age = getEnteredAge();
+      const med = getEffectiveMedicationSelection();
+      const otherMeds = (document.getElementById('customMedsNotes')?.value || '').trim();
+      const notes = (document.getElementById('doctorNotes')?.value || '').trim();
+      const conditions = Array.from(document.querySelectorAll('.chronic-cb:checked')).map((cb) => cb.value);
+      const t = i18n[currentLang];
+
+      const bpmChip = document.getElementById('summaryBpmChip');
+      const idxChip = document.getElementById('summaryIndexChip');
+      const ageChip = document.getElementById('summaryAgeChip');
+      if (bpmChip) bpmChip.textContent = t.chipBpm(hasPulse ? currentBpm : '--');
+      if (idxChip) idxChip.textContent = t.chipIndex(estimatedThinningIndex.toFixed(2));
+      if (ageChip) ageChip.textContent = t.chipAge(age !== null ? age : '--');
+
+      const synthesis = buildClinicalSynthesis({
+        bpm: hasPulse ? currentBpm : null,
+        hasPulse,
+        index: estimatedThinningIndex,
+        age,
+        med,
+        otherMeds,
+        notes,
+        conditions,
+        pdfInfo: uploadedPdfInfo,
+        lang: currentLang
+      });
+
+      const diagEl = document.getElementById('diagText');
+      const durEl = document.getElementById('durationValue');
+      const followEl = document.getElementById('durationFollowup');
+      const medsList = document.getElementById('suggestedMedsList');
+      const otherList = document.getElementById('otherConditionsList');
+      const sideList = document.getElementById('sideEffectsList');
+      const sourcesList = document.getElementById('analysisSourcesList');
+      const tsEl = document.getElementById('analysisTimestamp');
+
+      if (diagEl) diagEl.textContent = synthesis.diagnosis;
+      if (durEl) durEl.textContent = synthesis.courseDuration;
+      if (followEl) followEl.textContent = synthesis.followupNote;
+
+      if (medsList) {
+        medsList.innerHTML = synthesis.suggestedTreatments.map((item) => `<li>${item}</li>`).join('');
+      }
+      if (otherList) {
+        otherList.innerHTML = synthesis.otherConditions.map((item) => `<li>${item}</li>`).join('');
+      }
+      if (sideList) {
+        sideList.innerHTML = synthesis.sideEffects.map((item) => `<li>${item}</li>`).join('');
+      }
+      if (sourcesList) {
+        sourcesList.innerHTML = synthesis.analysisSources.map((item) => `<li>${item}</li>`).join('');
+      }
+      if (tsEl) {
+        const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        tsEl.textContent = currentLang === 'ar'
+          ? `تم التحليل: ${nowStr} • مؤشر السيولة: ${estimatedThinningIndex.toFixed(2)}${hasPulse ? ` • النبض: ${currentBpm} نبضة/د` : ''}${uploadedPdfInfo ? ` • PDF: ${uploadedPdfInfo.name}` : ''}`
+          : `Analyzed: ${nowStr} • Estimated Index: ${estimatedThinningIndex.toFixed(2)}${hasPulse ? ` • HR: ${currentBpm} BPM` : ''}${uploadedPdfInfo ? ` • PDF: ${uploadedPdfInfo.name}` : ''}`;
+      }
+    }
+
+    function buildClinicalSynthesis({ bpm, hasPulse, index, age, med, otherMeds, notes, conditions, pdfInfo, lang }) {
+      const pdfSignals = analyzePdfSignals(pdfInfo);
+      const isTachy = hasPulse && bpm > 100;
+      const isBrady = hasPulse && bpm < 60;
+      const isHighIndex = index > 3.0;
+      const isLowIndex = index < 1.8;
+      const hasAfib = conditions.includes('afib') || pdfSignals.afib;
+      const hasDvt = conditions.includes('dvt_pe') || pdfSignals.dvtPe;
+      const hasLiverKidney = conditions.includes('liver_kidney') || pdfSignals.hepaticRenal;
+      const hasValve = conditions.includes('valve') || pdfSignals.valve;
+      const hasHtn = conditions.includes('hypertension') || pdfSignals.hypertension;
+      const hasDm = conditions.includes('diabetes') || pdfSignals.diabetes;
+      const hasPdfBleedSignal = pdfSignals.bleeding || /bleed|نزيف|inr\s*>?\s*3/i.test(notes);
+
+      const sourcesEn = [
+        'ESC & AHA/ACC Cardiovascular & Atrial Fibrillation Guidelines (Rate/Rhythm & Anticoagulation)',
+        'CHEST & ISTH Antithrombotic Therapy & Bleeding Risk Guidance (INR / DOAC / LMWH)',
+        'Egyptian Drug Authority (EDA) & Ministry of Health Local Formulary Reference',
+        `Patient Inputs: ${hasPulse ? `Pulse ${bpm} BPM` : 'No direct pulse'} • Index ${index.toFixed(2)}${age !== null ? ` • Age ${age}y` : ''}${med ? ` • Med: ${med.startsWith('other_not_listed:') ? med.replace('other_not_listed:', '') : med}` : ''}${conditions.length ? ` • Conditions: ${conditions.join(', ')}` : ''}${pdfInfo ? ` • PDF: ${pdfInfo.name}` : ''}${otherMeds || notes ? ' • Clinical notes/meds entered' : ''}`
+      ];
+
+      const sourcesAr = [
+        'إرشادات الجمعية الأوروبية والأمريكية للقلب (ESC & AHA/ACC) لضبط النبض ومضادات التجلط',
+        'إرشادات CHEST و ISTH للعلاج المضاد للتجلط وتقييم مخاطر النزيف والسيولة',
+        'دليل المستحضرات الدوائية المعتمدة محلياً (هيئة الدواء المصرية EDA ووزارة الصحة)',
+        `بيانات الحالة الحالية: ${hasPulse ? `النبض ${bpm} نبضة/د` : 'بدون نبض مباشر'} • مؤشر السيولة ${index.toFixed(2)}${age !== null ? ` • العمر ${age} سنة` : ''}${med ? ` • الدواء: ${med.startsWith('other_not_listed:') ? med.replace('other_not_listed:', '') : med}` : ''}${conditions.length ? ` • الأمراض: ${conditions.join('، ')}` : ''}${pdfInfo ? ` • ملف PDF: ${pdfInfo.name}` : ''}${otherMeds || notes ? ' • ملاحظات وأدوية إضافية مدخلة' : ''}`
+      ];
+
+      if (lang === 'en') {
+        const pulseClause = hasPulse
+          ? (isTachy
+              ? `Tachycardia (${bpm} BPM)`
+              : isBrady
+                ? `Bradycardia (${bpm} BPM)`
+                : `Resting heart rate at ${bpm} BPM`)
+          : 'Clinical profile without direct pulse reading';
+
+        const indexClause = isHighIndex
+          ? `elevated estimated blood-thinning index (${index.toFixed(2)}) with higher bleeding risk`
+          : isLowIndex
+            ? `low estimated blood-thinning index (${index.toFixed(2)}) with potential sub-therapeutic anticoagulation`
+            : `estimated blood-thinning index at ${index.toFixed(2)}`;
+
+        const diagnosis = `${pulseClause} with ${indexClause}.`;
+
+        let courseDuration = '4 Weeks (Initial Review)';
+        let followupNote = 'Recheck pulse and coagulation panel before extending treatment.';
+
+        if (isHighIndex || hasPdfBleedSignal) {
+          courseDuration = '3–7 Days (Urgent Review)';
+          followupNote = 'Re-check INR/coagulation and pulse within 3–7 days; avoid unmonitored dose increases.';
+        } else if (isTachy || isBrady) {
+          courseDuration = '7–14 Days (Rate & Rhythm Check)';
+          followupNote = 'Re-evaluate resting heart rate and symptoms within 7–14 days.';
+        } else if (hasLiverKidney) {
+          courseDuration = '2–4 Weeks (Renal/Hepatic Check)';
+          followupNote = 'Verify kidney/liver function and coagulation status within 2–4 weeks.';
+        } else if (hasDvt) {
+          courseDuration = '12 Weeks (Anticoagulation Review)';
+          followupNote = 'Review thrombosis resolution and bleeding status at 12 weeks.';
+        } else if (hasAfib || hasValve) {
+          courseDuration = 'Ongoing (Review Every 12 Weeks)';
+          followupNote = 'Maintain scheduled periodic pulse, renal, and coagulation monitoring every 12 weeks.';
+        }
+
+        const line1 = isTachy
+          ? 'Concor 2.5–5 mg once daily (Bisoprolol) or Betaloc ZOK 25–50 mg once daily (Metoprolol succinate) for heart rate control.'
+          : isBrady
+            ? 'Hold rate-lowering agents (Concor / Betaloc / Digoxin) and consider Atropine or temporary pacing support if hemodynamically unstable.'
+            : (hasAfib || isLowIndex)
+              ? 'Eliquis 5 mg twice daily (Apixaban) or Xarelto 20 mg once daily (Rivaroxaban) for thromboembolic protection.'
+              : 'Aspocid 75 mg once daily (Aspirin) or Plavix 75 mg once daily (Clopidogrel) for platelet protection.';
+
+        const line2 = isHighIndex
+          ? 'Marevan (Warfarin) dose reduction or hold with Vitamin K 1–2.5 mg oral/IV (Konakion) if INR/bleeding risk is elevated.'
+          : (hasDvt || hasValve || med === 'warfarin')
+            ? 'Marevan 2–5 mg once daily (Warfarin) adjusted to target INR, or Clexane 40–60 mg SC once/twice daily (Enoxaparin) as bridging.'
+            : 'Eliquis 2.5–5 mg twice daily (Apixaban) or Pradaxa 110–150 mg twice daily (Dabigatran) tailored to age and renal function.';
+
+        const line3 = hasHtn
+          ? 'Cozaar 50 mg once daily (Losartan) or Coversyl 5 mg once daily (Perindopril) for blood pressure control.'
+          : hasDm
+            ? 'Cidophage 500–1000 mg daily (Metformin) or Jardiance 10 mg once daily (Empagliflozin) for glycemic/cardiometabolic support.'
+            : 'Pantazol 40 mg once daily (Pantoprazole) for gastroprotection alongside antithrombotic or rate therapy.';
+
+        const otherConditions = [
+          hasAfib ? 'Paroxysmal arrhythmia, thyroid dysfunction, or electrolyte imbalance' : 'Undiagnosed paroxysmal AFib or conduction abnormality',
+          hasLiverKidney ? 'Hepatic or renal drug accumulation affecting clearance' : 'Dehydration, anemia, or drug-drug interaction altering pulse/index'
+        ];
+
+        const sideEffects = [
+          'Bleeding signs: epistaxis, prolonged bleeding, easy bruising, or dark stools',
+          isBrady ? 'Dizziness, lightheadedness, or syncope from slow heart rate' : 'Palpitations or fatigue during dose titration',
+          'Confirm anticoagulation with lab INR/PT and physician review before changing therapy'
+        ];
+        if (hasPdfBleedSignal || hasLiverKidney) {
+          sideEffects.push('Heightened bleeding/clearance alert based on clinical records and comorbidities');
+        }
+
+        return {
+          diagnosis,
+          courseDuration,
+          followupNote,
+          suggestedTreatments: [line1, line2, line3],
+          otherConditions,
+          sideEffects,
+          analysisSources: sourcesEn
+        };
+      }
+
+      const pulseClauseAr = hasPulse
+        ? (isTachy
+            ? `تسارع في النبض (${bpm} نبضة/دقيقة)`
+            : isBrady
+              ? `بطء في النبض (${bpm} نبضة/دقيقة)`
+              : `معدل نبض ${bpm} نبضة/دقيقة`)
+        : 'تقييم سريري بدون نبض مباشر مسجل';
+
+      const indexClauseAr = isHighIndex
+        ? `مؤشر سيولة تقديري مرتفع (${index.toFixed(2)}) مع زيادة احتمالية النزيف`
+        : isLowIndex
+          ? `مؤشر سيولة تقديري منخفض (${index.toFixed(2)}) مع احتمال عدم كفاية السيولة`
+          : `مؤشر سيولة تقديري ${index.toFixed(2)}`;
+
+      const diagnosis = `${pulseClauseAr} مع ${indexClauseAr}.`;
+
+      let courseDuration = '4 أسابيع (مراجعة مبدئية)';
+      let followupNote = 'إعادة تقييم النبض وتحاليل السيولة قبل تمديد الكورس.';
+
+      if (isHighIndex || hasPdfBleedSignal) {
+        courseDuration = '3–7 أيام (مراجعة عاجلة)';
+        followupNote = 'متابعة INR/السيولة والنبض خلال 3–7 أيام وتجنب رفع الجرعات دون إشراف.';
+      } else if (isTachy || isBrady) {
+        courseDuration = '7–14 يوماً (متابعة النبض)';
+        followupNote = 'مراجعة معدل النبض والأعراض خلال 7–14 يوماً.';
+      } else if (hasLiverKidney) {
+        courseDuration = '2–4 أسابيع (متابعة الكبد والكلى)';
+        followupNote = 'متابعة وظائف الكبد والكلى ومؤشر السيولة خلال 2–4 أسابيع.';
+      } else if (hasDvt) {
+        courseDuration = '12 أسبوعاً (تقييم الجلطة والسيولة)';
+        followupNote = 'تقييم الحالة والسيولة عند إتمام 12 أسبوعاً.';
+      } else if (hasAfib || hasValve) {
+        courseDuration = 'مستمر (مراجعة كل 12 أسبوعاً)';
+        followupNote = 'الالتزام بالمتابعة الدورية للنبض والكلى والسيولة كل 12 أسبوعاً.';
+      }
+
+      const line1Ar = isTachy
+        ? 'كونكور Concor 2.5–5 مجم مرة يومياً (بيسوبرولول) أو بيتالوك زوك Betaloc ZOK 25–50 مجم مرة يومياً (ميتوبرولول) لضبط سرعة النبض.'
+        : isBrady
+          ? 'إيقاف أو خفض أدوية خفض النبض (كونكور / بيتالوك / ديجوكسين) وتقييم الحاجة لـ أتروبين Atropine حسب استقرار الدورة الدموية.'
+          : (hasAfib || isLowIndex)
+            ? 'إليكويس Eliquis 5 مجم مرتين يومياً (أبيكسابان) أو زاريلتو Xarelto 20 مجم مرة يومياً (ريفاروكسابان) للوقاية من التجلط.'
+            : 'أسبوسيد Aspocid 75 مجم مرة يومياً (أسبرين) أو بلافيكس Plavix 75 مجم مرة يومياً (كلوبيدوجريل) لدعم الوقاية المضادة للصفائح.';
+
+      const line2Ar = isHighIndex
+        ? 'تخفيض أو إيقاف ماريفان Marevan (وارفارين) مع فيتامين ك Konakion 1–2.5 مجم عند ارتفاع السيولة أو وجود خطر نزيف.'
+        : (hasDvt || hasValve || med === 'warfarin')
+          ? 'ماريفان Marevan 2–5 مجم مرة يومياً (وارفارين) حسب المستهدف لـ INR، أو كليكسان Clexane 40–60 مجم تحت الجلد كعلاج داعم.'
+          : 'إليكويس Eliquis 2.5–5 مجم مرتين يومياً (أبيكسابان) أو براداكسا Pradaxa 110–150 مجم مرتين يومياً (دابيغاتران) حسب العمر والكلى.';
+
+      const line3Ar = hasHtn
+        ? 'كوزار Cozaar 50 مجم مرة يومياً (لوسارتان) أو كوفرسيل Coversyl 5 مجم مرة يومياً (بيريندوبريل) لضبط ضغط الدم.'
+        : hasDm
+          ? 'سيدوفاج Cidophage 500–1000 مجم يومياً (ميتفورمين) أو جاردينس Jardiance 10 مجم مرة يومياً (إمباغليفلوزين) لدعم السكر والقلب.'
+          : 'بانتازول Pantazol 40 مجم مرة يومياً (بانتوبرازول) لحماية المعدة أثناء العلاج الدوائي.';
+
+      const otherConditions = [
+        hasAfib ? 'اضطرابات الغدة الدرقية أو الأملاح المحفزة لتغير النبض' : 'نوبات رجفان أذيني متقطعة أو اضطراب نظم قلبي',
+        hasLiverKidney ? 'تأثر تصفية الدواء بسبب قصور الكبد أو الكلى' : 'الجفاف أو الأنيميا أو تداخل دوائي مؤثر على النبض والسيولة'
+      ];
+
+      const sideEffects = [
+        'علامات النزيف: رعاف، نزيف مطول، كدمات سهلة، أو تغير لون البراز',
+        isBrady ? 'دوخة أو دوار أو إغماء نتيجة بطء النبض' : 'خفقان أو عدم ارتياح عند تعديل الجرعات',
+        'يجب تأكيد السيولة بتحليل INR/PT ومراجعة الطبيب قبل أي تغيير في الدواء'
+      ];
+      if (hasPdfBleedSignal || hasLiverKidney) {
+        sideEffects.push('تنبيه إضافي بناءً على السجل الطبي والحالة لمتابعة النزيف ووظائف الكبد/الكلى');
+      }
+
+      return {
+        diagnosis,
+        courseDuration,
+        followupNote,
+        suggestedTreatments: [line1Ar, line2Ar, line3Ar],
+        otherConditions,
+        sideEffects,
+        analysisSources: sourcesAr
+      };
+    }
+
+    function showToast(message) {
+      const box = document.getElementById('toastBox');
+      const msgEl = document.getElementById('toastMessage');
+      if (!box || !msgEl) return;
+      msgEl.textContent = message;
+      box.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
